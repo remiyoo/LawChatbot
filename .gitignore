@@ -1,0 +1,14 @@
+.env
+data/*
+!data/sample/
+!data/tiny/
+models/
+index/
+var/
+.cache/
+results/runs/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+web/dist/
