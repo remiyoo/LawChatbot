@@ -1,0 +1,11 @@
+{
+  "corpus_records_before_merge": 61425,
+  "articles_after_merge": 61035,
+  "duplicate_content_groups_remaining": 441,
+  "unique_labeled_questions": 3196,
+  "questions_without_labels": 0,
+  "penalty_keyword_questions": 658,
+  "license_metadata": "mit",
+  "official_train_queries": 2408,
+  "official_test_queries": 788
+}
