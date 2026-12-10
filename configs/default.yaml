@@ -1,0 +1,17 @@
+profile: cpu
+seed: 42
+device: cpu
+paths:
+  data: /app/data
+  models: /app/models
+cache:
+  enabled: true
+  directory: /app/.cache
+models:
+  embedding: /app/models/embed/multilingual-e5-small
+  reranker: /app/models/rerank/bge-reranker-v2-m3
+generation:
+  llm_gguf: ${LLM_GGUF:-qwen2.5-3b-instruct-q4_k_m.gguf}
+  chars_per_token: 3.348961821835231
+retrieval:
+  rerank_top_n: 10

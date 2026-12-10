@@ -1,0 +1,9 @@
+embedding:
+  model_path: /app/models/embed/multilingual-e5-small
+  normalize_embeddings: true
+  query_prefix: "query: "
+  passage_prefix: "passage: "
+reranker:
+  model_path: /app/models/rerank/bge-reranker-v2-m3
+  max_length: 384
+  top_n: 10
