@@ -9,7 +9,7 @@
 ## 0. Quy ước làm việc
 
 1. Làm theo thứ tự task ở §5. Mỗi task có *Acceptance*; chưa đạt thì không sang task phụ thuộc. Cuối mỗi ngày, in tóm tắt kết quả và **dừng ở các mốc đánh dấu "DỪNG"** để chủ đồ án kiểm tra.
-2. Sau mỗi task: `make lint`, `make test`, ghi số liệu vào `docs/experiment_log.md`, commit dạng `T07: add RRF hybrid retrieval`.
+2. Sau mỗi task: `python tasks.py lint`, `python tasks.py test`, ghi số liệu vào `docs/experiment_log.md`, commit dạng `T07: add RRF hybrid retrieval`.
 3. **Không đoán.** Mọi điểm "CẦN XÁC MINH" (tên file GGUF, tag Docker image, tên package, tên tham số CLI) phải kiểm tra thật rồi ghi vào `docs/decisions.md` (ngày, nguồn, kết luận).
 4. **Không dùng dịch vụ ngoài lúc chạy.** Không Gemini, không OpenAI, không khóa API nào. Sau bước `download-models`, toàn bộ hệ thống chạy offline. Không có biến `GEMINI_API_KEY` trong repo, `.env.example`, compose hay mã.
 5. Không commit: `data/` (trừ `data/sample`, `data/tiny`), `models/`, `index/`, `.cache/`, `var/`, `.env`, `results/runs/` lớn.
@@ -18,6 +18,7 @@
 8. Chuỗi giao diện bằng tiếng Việt nằm trong `web/src/i18n/vi.ts`; mã và tên file bằng tiếng Anh. Log không ghi nội dung câu hỏi ở mức INFO.
 9. Seed cố định 42; `temperature: 0` khi đánh giá; ghim phiên bản thư viện sau khi cài thành công.
 10. **Mượn mã từ repo khác** chỉ khi giấy phép cho phép (MIT, Apache-2.0); ghi vào `docs/third_party.md` (repo, commit, giấy phép, file đã mượn). Repo không có giấy phép thì chỉ đọc ý tưởng.
+11. **Môi trường là Windows gốc (Docker Desktop và Anaconda, không dùng WSL).** Đọc §2.5 trước khi viết bất kỳ lệnh hay script nào. Không dùng `make`, bash, heredoc, `export`, `$(...)`; dùng `docker compose` trực tiếp hoặc `python tasks.py <mục tiêu>`.
 
 ---
 
@@ -89,7 +90,6 @@ models/
 - `api` và `tools` (trừ lệnh `download-models`) chạy với `HF_HUB_OFFLINE=1` và `TRANSFORMERS_OFFLINE=1`, để chứng minh hệ thống chạy offline và báo lỗi ngay nếu thiếu file.
 - Dữ liệu cũng lưu trên máy chủ: `data/raw` (tải bằng `local_dir`, không dùng cache).
 - Có thể tải model **bằng Python trên máy chủ** (ví dụ Anaconda) hoặc bằng `tools download-models`; hai cách cho cùng cấu trúc thư mục. `download-models` phải **bỏ qua file đã có** (so kích thước) để không tải lại.
-- Lưu ý khi repo nằm trong WSL2 nhưng model tải bằng Python trên Windows: phải chép vào đúng thư mục `models/` của repo trong WSL2 (ví dụ qua `\\wsl.localhost\Ubuntu\home\<tên>\legal-rag-chat\models`), hoặc tải lại từ bên trong WSL2.
 
 ### 2.3 Hồ sơ CPU và ngân sách thời gian (ước lượng, phải đo ở T02)
 
@@ -112,6 +112,25 @@ POST /api/chat → Session từ DB → Pipeline.respond() phát sự kiện:
 ```
 
 `Pipeline` không biết gì về HTTP; API, CLI và code đánh giá dùng chung nó.
+
+### 2.5 Môi trường Windows gốc (không WSL)
+
+Chủ đồ án chạy **Windows** với **Docker Desktop** (chế độ Linux containers) và **Anaconda**, không dùng distro WSL (Docker Desktop vẫn dùng WSL2 nội bộ, điều này không ảnh hưởng). Các giả định bash hoặc Linux ở cả `plan.md` lẫn file này được ghi đè như sau; mọi chỗ ghi `make X` đọc là `python tasks.py X`.
+
+| Giả định cũ | Thay bằng |
+|---|---|
+| `Makefile` và `make <mục tiêu>` | `tasks.py` ở thư mục gốc, chỉ dùng thư viện chuẩn của Python, chạy bằng `python tasks.py <mục tiêu>`. Mục tiêu: `build up down logs models data index calibrate eval-ret eval-gen eval-conv report test lint clean`; mỗi mục tiêu chỉ gọi `docker compose ...` |
+| Script `.sh` (`smoke.sh`, `serve_llm.sh`) | Script Python (`scripts/smoke.py`). Chỉ những file chạy **bên trong container** mới được là shell script |
+| Công cụ duyệt đọc phím đơn | `input()` có Enter (gõ `a`, `e`, `d`, `s`, `q` rồi Enter); không dùng `termios`, `tty`, `msvcrt`. Công cụ duyệt chạy **trên máy chủ** bằng Python của Anaconda, chỉ dùng thư viện chuẩn |
+| Lệnh shell trong tài liệu (heredoc, `export`, `$(...)`, `\` xuống dòng) | Lệnh một dòng, hoặc Python. PowerShell 5.1 không có `&&`; dùng Python để nối nhiều bước |
+| Xuống dòng kiểu Unix | `.gitattributes` với `* text=auto eol=lf` (bắt buộc; script chạy trong container cần LF); `git config core.autocrlf input`; chạy `git add --renormalize .` sau khi thêm file |
+| SQLite (`var/app.db`, `.cache/`) trên bind mount | **Named volume** `app_var` và `app_cache`. SQLite ở chế độ WAL trên bind mount từ ổ Windows có rủi ro lỗi khóa file; T10 phải có test ghi và đọc đồng thời để kiểm tra |
+| Các thư mục còn lại | Giữ bind mount: `./models`, `./data`, `./index`, `./results`, `./configs`, `./prompts` (để xem và sao lưu được) |
+| Đường dẫn | Repo ở đường dẫn **không có dấu cách và ký tự có dấu**, ví dụ `C:\dev\legal-rag-chat`; trong compose chỉ dùng đường dẫn tương đối `./...` |
+| Hot reload khi phát triển | Không bắt buộc. Nếu dùng thì bật polling (`usePolling: true` trong Vite) vì sự kiện file không truyền qua bind mount trên Windows |
+| Hiệu năng bind mount | Chậm hơn ổ trong máy ảo Docker. Đo thời gian dựng index ở T06 và ghi vào `hardware_report.md`; nếu chậm bất thường, chuyển `index/` sang named volume |
+
+Agent chạy lệnh qua PowerShell hoặc cmd của Windows trong thư mục repo. Khi cần xử lý tệp hoặc nối nhiều bước, viết bằng Python thay vì cố gắng viết shell.
 
 ---
 
@@ -257,10 +276,10 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 ### Ngày 1
 
 **T00. Khởi tạo repo và nền Docker (P0).** Chi tiết: `plan.md` §3, §4, T00.
-- Ghi đè: compose chỉ có `web`, `api`, `tools`, `llm-cpu` (cộng profile `external` không có dịch vụ LLM, `api` gọi `LLM_BASE_URL` trên máy chủ); bỏ mọi dịch vụ GPU; **bỏ volume `hf_cache`, dùng bind mount `./models` theo §2.2.1**; không có `requirements/gpu.txt`, không có `google-genai`, không có `GEMINI_API_KEY`. `requirements/eval.txt` chỉ cần `pandas`, `matplotlib`. Makefile: `build up down logs models data index calibrate eval-ret eval-gen eval-conv report test lint clean`.
+- Ghi đè: compose chỉ có `web`, `api`, `tools`, `llm-cpu` (cộng profile `external` không có dịch vụ LLM, `api` gọi `LLM_BASE_URL` trên máy chủ); bỏ mọi dịch vụ GPU; **bỏ volume `hf_cache`, dùng bind mount `./models` theo §2.2.1**; không có `requirements/gpu.txt`, không có `google-genai`, không có `GEMINI_API_KEY`. `requirements/eval.txt` chỉ cần `pandas`, `matplotlib`. **thay `Makefile` bằng `tasks.py`** (§2.5) với các mục tiêu `build up down logs models data index calibrate eval-ret eval-gen eval-conv report test lint clean`; thêm `.gitattributes` (`* text=auto eol=lf`); named volume `app_var` và `app_cache` cho SQLite.
 - Acceptance:
   - [ ] `docker compose build` thành công; `docker compose run --rm tools --help` liệt kê các lệnh CLI.
-  - [ ] `make lint` và `make test` chạy được.
+  - [ ] `python tasks.py lint` và `python tasks.py test` chạy được.
   - [ ] Không có bí mật hay khóa API nào trong repo; `.env.example` không có Gemini.
 
 **T01. Cấu hình, tiện ích, cache (P0).** Chi tiết: `plan.md` T01.
@@ -271,7 +290,7 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 **T02. Tải model và đo tốc độ (P0).** Chi tiết: `plan.md` T02.
 - Ghi đè: chỉ tải Qwen2.5-1.5B và 3B (GGUF Q4_K_M), e5-small, reranker, **vào `models/` theo bố cục ở §2.2.1** (dùng `local_dir`, bỏ qua file đã có, kiểm tra đủ file bằng cách nạp thử embedding và reranker từ đường dẫn cục bộ). Ghi `docs/hardware_report.md` và **chốt**: model dùng khi phát triển, model cho demo, `rerank_top_n`, `chars_per_token`.
 - Acceptance:
-  - [ ] `make models` tải đủ vào `models/`; nạp được embedding và reranker từ đường dẫn cục bộ khi `HF_HUB_OFFLINE=1`; báo cáo tốc độ có số thật (embed chunk/giây, độ trễ rerank, token/giây prefill và sinh).
+  - [ ] `python tasks.py models` tải đủ vào `models/`; nạp được embedding và reranker từ đường dẫn cục bộ khi `HF_HUB_OFFLINE=1`; báo cáo tốc độ có số thật (embed chunk/giây, độ trễ rerank, token/giây prefill và sinh).
 
 **T03. Tải và chuẩn hóa dữ liệu (P0).** Chi tiết: `plan.md` T03 (dùng nguyên văn; đã cập nhật theo dữ liệu thật).
 - Acceptance:
@@ -319,7 +338,8 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 **T10. API v1 (P0).** Chi tiết: `plan.md` T10 và §7. Ghi đè: §4.1, §4.2 của file này (bỏ `feedback`, `export`, `regenerate`).
 - Acceptance:
   - [ ] Test API (`httpx.AsyncClient`, LLM giả, index nhỏ): health, CRUD hội thoại, thứ tự sự kiện `chat`, ngắt kết nối lưu `truncated`, LLM down thì `notice` và chuyển `search`, kiểm tra đầu vào.
-  - [ ] `curl -N` thấy luồng sự kiện đúng thứ tự.
+  - [ ] Test ghi và đọc đồng thời SQLite (WAL) trên named volume qua `app_var`.
+  - [ ] Luồng sự kiện đúng thứ tự (kiểm tra bằng script Python đọc SSE, không dùng `curl -N` trong cmd).
 
 **T11. Web: khung dự án và hệ thiết kế (P0).** Chi tiết: `plan.md` T11, §9. Token: §4.4 của file này.
 - Acceptance:
@@ -357,7 +377,7 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 - Acceptance:
   - [ ] F02, F03, F06 đạt trên Docker; **demo nhiều lượt**.
 
-**T18. Công cụ duyệt (P0).** Chi tiết: `plan.md` T18. Viết `scripts/review_conversations.py` và `scripts/review_answers.py` (hiển thị câu hỏi, câu trả lời, nguồn; phím nhập nhãn `correct`, `faithful`, `citation_ok` mỗi cái 0 hoặc 1 kèm ghi chú; tự lưu tiến độ, mở lại thì tiếp tục).
+**T18. Công cụ duyệt (P0).** Chi tiết: `plan.md` T18. Viết `scripts/review_conversations.py` và `scripts/review_answers.py` (hiển thị câu hỏi, câu trả lời, nguồn; phím nhập nhãn `correct`, `faithful`, `citation_ok` mỗi cái 0 hoặc 1 kèm ghi chú; tự lưu tiến độ, mở lại thì tiếp tục; chạy trên máy chủ bằng Python của Anaconda, nhập bằng `input()` có Enter, theo §2.5).
 - Acceptance:
   - [ ] Công cụ chạy trong container; tiến độ không mất khi thoát giữa chừng.
 
@@ -376,15 +396,15 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 
 **T24. Phân tích lỗi và bảng (P0).** Chi tiết: `plan.md` T24. Ghi đè: không bootstrap CI (báo số mẫu và số đếm thô); phân loại lỗi trên ít nhất 20 mẫu vào các nhóm: không truy hồi được, truy hồi đúng nhưng sinh sai, trích dẫn sai, viết lại sai, từ chối sai; báo cáo riêng nhóm câu chứa "phạt".
 - Acceptance:
-  - [ ] Mọi bảng và hình trong báo cáo sinh bằng một lệnh (`make report`).
+  - [ ] Mọi bảng và hình trong báo cáo sinh bằng một lệnh (`python tasks.py report`).
 
 **DỪNG (ngày 6):** chủ đồ án duyệt 30 mẫu trả lời và đọc phân tích lỗi.
 
 ### Ngày 7
 
-**T25. Hoàn thiện (P0).** `scripts/smoke.sh` (`docker compose up -d`, đợi healthy, gọi `/api/search` và `/api/chat`, kiểm tra có `final`); `docs/demo_script.md` (5 phút: tìm kiếm, hỏi đáp, câu nối tiếp, đổi chủ đề, từ chối); README đầy đủ (cài đặt, lệnh chạy, kết quả chính, cảnh báo dữ liệu 2021); 3 ảnh chụp màn hình trong `reports/`.
+**T25. Hoàn thiện (P0).** `scripts/smoke.py` (`docker compose up -d`, đợi healthy, gọi `/api/search` và `/api/chat`, kiểm tra có `final`); `docs/demo_script.md` (5 phút: tìm kiếm, hỏi đáp, câu nối tiếp, đổi chủ đề, từ chối); README đầy đủ (cài đặt, lệnh chạy, kết quả chính, cảnh báo dữ liệu 2021); 3 ảnh chụp màn hình trong `reports/`.
 
-**T26. Kiểm tra bản phát hành (P0).** Clone mới, `cp .env.example .env`, chỉ làm theo README; ghi và sửa lỗi; gắn tag `v1.0`. Cung cấp cho báo cáo: bảng, hình, số liệu, bố cục chương.
+**T26. Kiểm tra bản phát hành (P0).** Clone mới, `copy .env.example .env`, chỉ làm theo README; ghi và sửa lỗi; gắn tag `v1.0`. Cung cấp cho báo cáo: bảng, hình, số liệu, bố cục chương.
 - Acceptance (T25 và T26):
   - [ ] `docker compose up` từ repo sạch ra giao diện chạy được; smoke test qua.
   - [ ] Không có file nào của `data/`, `models/`, `.env` trong image (`docker history`, `.dockerignore`).
@@ -429,7 +449,7 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 ```
 legal-rag-chat/
 ├── plan.md  plan_1week.md  AGENTS.md  README.md
-├── Makefile  docker-compose.yml  .env.example  .gitignore  .dockerignore  pyproject.toml
+├── tasks.py  .gitattributes  docker-compose.yml  .env.example  .gitignore  .dockerignore  pyproject.toml
 ├── docker/            api.Dockerfile  web.Dockerfile  nginx.conf
 ├── requirements/      base.txt  api.txt  eval.txt  dev.txt
 ├── configs/           default.yaml  retrieval.yaml  generation.yaml  profiles/cpu.yaml  experiments/
@@ -448,7 +468,7 @@ legal-rag-chat/
 │                      components/{Sidebar,ChatView,MessageList,UserMessage,AssistantMessage,ProcessPanel,
 │                                  CitationChip,SourcesDrawer,Composer,WelcomeScreen,DisclaimerBar,Markdown,StatusBanner}
 │                      styles/{tokens,base,components}.css  utils/citations.ts
-├── scripts/           download_models.py  benchmark_speed.py  review_conversations.py  review_answers.py  smoke.sh
+├── scripts/           download_models.py  benchmark_speed.py  review_conversations.py  review_answers.py  smoke.py
 ├── tests/backend/     fixtures/fake_llm.py  (chunking, metrics, rrf, citation, session, analyzer, api)
 ├── data/  models/  index/  var/  results/  reports/
 └── docs/              data_card.md  decisions.md  experiment_log.md  hardware_report.md
@@ -461,8 +481,8 @@ Vai trò từng file: xem `plan.md` §3 (cây thư mục có chú thích) và b�
 
 ## 8. Lệnh chạy
 
-```bash
-cp .env.example .env                                   # COMPOSE_PROFILES=cpu; không có khóa API nào
+```bat
+copy .env.example .env                                   # COMPOSE_PROFILES=cpu; không có khóa API nào
 docker compose build
 docker compose run --rm tools download-models         # cần Internet (chỉ bước này); ghi vào ./models trên máy chủ, bỏ qua file đã có
 docker compose run --rm tools data                     # tải, chuẩn hóa, chia tập, chunk
@@ -471,10 +491,10 @@ docker compose run --rm tools calibrate                # hiệu chuẩn ngưỡn
 docker compose up -d                                   # mở http://localhost:3000
 docker compose run --rm tools eval-ret --config configs/experiments/e03_hybrid_rerank.yaml
 docker compose run --rm tools chat-data                # sinh hội thoại ứng viên bằng model local
-python scripts/review_conversations.py                 # duyệt tay (chạy trong container tools nếu cần)
+python scripts/review_conversations.py                 # duyệt tay, chạy trên máy chủ bằng Anaconda
 docker compose run --rm tools eval-conv
 docker compose run --rm tools eval-gen
-make report
+python tasks.py report
 ```
 
 Đổi model cho M3 và M4: đặt `LLM_GGUF` (ví dụ file 1.5B, rồi file 3B) trong `.env` và `docker compose up -d --force-recreate llm-cpu`. Nếu image `llama-server` lỗi hoặc không dùng được: chạy `llama-server` hoặc Ollama trên máy chủ, đặt `LLM_BASE_URL=http://host.docker.internal:8080/v1` và dùng profile `external`.
@@ -507,7 +527,7 @@ make report
 - [ ] Các tính năng P0 (F01, F02, F03, F04, F06, F09, F10, F14) đạt Acceptance.
 - [ ] Bảng E1 đến E3, G1, G2, M1 đến M4 và oracle có số liệu thật kèm profile, model và cỡ mẫu.
 - [ ] Bộ hội thoại đã duyệt (20 hoặc 10 nếu ghi rõ); 30 nhãn duyệt tay lưu trong `results/`.
-- [ ] `make lint` và `make test` xanh; không có bí mật hay dữ liệu bản quyền trong repo; không có chuỗi `GEMINI` trong mã và cấu hình.
+- [ ] `python tasks.py lint` và `python tasks.py test` xanh; không có bí mật hay dữ liệu bản quyền trong repo; không có chuỗi `GEMINI` trong mã và cấu hình.
 - [ ] `docs/decisions.md` ghi mọi điểm CẦN XÁC MINH đã kiểm tra; `docs/third_party.md` ghi mã mượn (nếu có).
 
 ---
