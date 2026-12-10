@@ -1,0 +1,32 @@
+{
+  "host": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "processor": "Intel(R) Core(TM) Ultra 7 255H",
+    "logical_cpu_count": 16,
+    "memory_bytes_visible_to_container": 16510726144,
+    "profile": "cpu"
+  },
+  "embedding": {
+    "chunks": 500,
+    "elapsed_seconds": 31.308176861999982,
+    "chunks_per_second": 15.97026879603681
+  },
+  "reranker": {
+    "pairs_per_run": 20,
+    "runs": 10,
+    "mean_latency_seconds": 21.365841043499994
+  },
+  "llm": {
+    "prefill_seconds": 2.535597695999968,
+    "generation_tokens_per_second": 0.42085855874042066,
+    "prompt_tokens": 1493,
+    "completion_tokens": 64,
+    "chars_per_token": 3.348961821835231
+  },
+  "decisions": {
+    "development_model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "demo_model": "qwen2.5-3b-instruct-q4_k_m.gguf",
+    "rerank_top_n": 10,
+    "chars_per_token": 3.348961821835231
+  }
+}
