@@ -1,0 +1,109 @@
+name: legal-rag-chat
+
+x-api-environment: &api-environment
+  PROFILE: ${PROFILE:-cpu}
+  LLM_BASE_URL: ${LLM_BASE_URL:-http://llm:8080/v1}
+  LLM_MODEL: ${LLM_MODEL:-qwen2.5-3b-instruct}
+  DB_PATH: ${DB_PATH:-/app/var/app.db}
+  MAX_CONCURRENT_GENERATIONS: ${MAX_CONCURRENT_GENERATIONS:-1}
+  HF_HUB_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    image: legal-rag-api:local
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      args:
+        TORCH_INDEX: ${TORCH_INDEX:-https://download.pytorch.org/whl/cpu}
+    environment: *api-environment
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./prompts:/app/prompts:ro
+      - ./data:/app/data
+      - ./index:/app/index
+      - ./models:/app/models:ro
+      - ./results:/app/results
+      - app_var:/app/var
+      - app_cache:/app/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+
+  tools:
+    profiles: ["tools"]
+    image: legal-rag-api:local
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      args:
+        TORCH_INDEX: ${TORCH_INDEX:-https://download.pytorch.org/whl/cpu}
+    entrypoint: ["python", "-m", "legalrag.cli"]
+    environment: *api-environment
+    volumes:
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./tests:/app/tests
+      - ./requirements:/app/requirements
+      - ./configs:/app/configs
+      - ./docs:/app/docs
+      - ./prompts:/app/prompts
+      - ./data:/app/data
+      - ./index:/app/index
+      - ./models:/app/models
+      - ./results:/app/results
+      - app_var:/app/var
+      - app_cache:/app/.cache
+
+  llm-cpu:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    profiles: ["cpu"]
+    command:
+      - -m
+      - /models/${LLM_GGUF:-qwen2.5-3b-instruct-q4_k_m.gguf}
+      - --alias
+      - ${LLM_MODEL:-qwen2.5-3b-instruct}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -c
+      - ${LLM_CTX:-3072}
+      - -t
+      - ${LLM_THREADS:-16}
+      - -np
+      - "1"
+      - -ngl
+      - "0"
+    volumes:
+      - ./models/llm:/models:ro
+    networks:
+      default:
+        aliases:
+          - llm
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  app_var:
+  app_cache:

@@ -1,0 +1,10 @@
+-r base.txt
+bm25s
+faiss-cpu
+fastapi
+huggingface-hub
+openai
+pyvi
+sentence-transformers
+sse-starlette
+uvicorn[standard]

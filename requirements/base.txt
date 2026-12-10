@@ -1,0 +1,8 @@
+diskcache
+httpx
+numpy
+orjson
+pydantic>=2
+pyyaml
+typer
+tqdm

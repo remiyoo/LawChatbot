@@ -1,0 +1,16 @@
+.git
+.env
+.vscode
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.venv
+node_modules
+web/dist
+data
+models
+index
+var
+.cache
+results/runs

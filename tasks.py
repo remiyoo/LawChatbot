@@ -1,0 +1,86 @@
+"""Windows-friendly task runner for Docker Compose workflows."""
+
+import argparse
+import subprocess
+import sys
+
+
+def run(command: list[str]) -> int:
+    """Run a command in the repository root and return its exit code."""
+    return subprocess.run(command, check=False).returncode
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "target",
+        choices=(
+            "build",
+            "up",
+            "down",
+            "logs",
+            "models",
+            "data",
+            "index",
+            "calibrate",
+            "eval-ret",
+            "eval-gen",
+            "eval-conv",
+            "report",
+            "test",
+            "lint",
+            "clean",
+        ),
+    )
+    args = parser.parse_args()
+    compose = ["docker", "compose"]
+    commands = {
+        "build": compose + ["build"],
+        "up": compose + ["up", "-d"],
+        "down": compose + ["down"],
+        "logs": compose + ["logs", "-f"],
+        "models": compose + ["run", "--rm", "tools", "download-models"],
+        "data": compose + ["run", "--rm", "tools", "data"],
+        "index": compose + ["run", "--rm", "tools", "index"],
+        "calibrate": compose + ["run", "--rm", "tools", "calibrate"],
+        "eval-ret": compose + ["run", "--rm", "tools", "eval-ret"],
+        "eval-gen": compose + ["run", "--rm", "tools", "eval-gen"],
+        "eval-conv": compose + ["run", "--rm", "tools", "eval-conv"],
+        "report": compose + ["run", "--rm", "tools", "report"],
+        "test": compose + ["run", "--rm", "--entrypoint", "pytest", "tools", "-q"],
+        "lint": compose
+        + [
+            "run",
+            "--rm",
+            "--entrypoint",
+            "ruff",
+            "tools",
+            "check",
+            "src",
+            "scripts",
+            "tests",
+        ],
+        "clean": compose + ["down"],
+    }
+    result = run(commands[args.target])
+    if result != 0 or args.target != "lint":
+        return result
+    return run(
+        compose
+        + [
+            "run",
+            "--rm",
+            "--entrypoint",
+            "ruff",
+            "tools",
+            "format",
+            "--check",
+            "src",
+            "scripts",
+            "tests",
+        ]
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())
