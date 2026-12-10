@@ -73,6 +73,24 @@ Chatbot hỏi đáp văn bản pháp luật tiếng Việt: truy hồi điều l
 | LLM | Qwen2.5-1.5B-Instruct và 3B-Instruct, GGUF Q4_K_M | Tên repo và file là **CẦN XÁC MINH**. Dùng 1.5B khi phát triển; 3B cho demo và đánh giá chính |
 | Tách từ | `pyvi` | Hàm tách từ cho truy vấn và văn bản phải giống hệt nhau |
 
+### 2.2.1 Vị trí lưu model: tải về máy chủ, không phụ thuộc cache trong container
+
+**Mọi model nằm trong `models/` của repo trên máy chủ** (thư mục này bị `.gitignore`), và container chỉ đọc chúng qua bind mount. Không dùng volume `hf_cache` (ghi đè `plan.md` §4.2) và không để model nằm trong cache của Hugging Face bên trong container.
+
+```
+models/
+├── llm/    qwen2.5-3b-instruct-q4_k_m.gguf   qwen2.5-1.5b-instruct-q4_k_m.gguf   (tên file thật ghi ở docs/decisions.md)
+├── embed/  multilingual-e5-small/            (thư mục đủ file để SentenceTransformer nạp được)
+└── rerank/ bge-reranker-v2-m3/               (thư mục đủ file để CrossEncoder nạp được)
+```
+
+- Compose: `llm-cpu` mount `./models/llm:/models:ro`; `api` và `tools` mount `./models:/app/models` (`tools` ghi được để `download-models` lưu file; `api` chỉ đọc).
+- Cấu hình dùng **đường dẫn cục bộ**, không dùng tên repo: `embedding.model_path: /app/models/embed/multilingual-e5-small`, `reranker.model_path: /app/models/rerank/bge-reranker-v2-m3`, `LLM_GGUF` trỏ tới file trong `models/llm`.
+- `api` và `tools` (trừ lệnh `download-models`) chạy với `HF_HUB_OFFLINE=1` và `TRANSFORMERS_OFFLINE=1`, để chứng minh hệ thống chạy offline và báo lỗi ngay nếu thiếu file.
+- Dữ liệu cũng lưu trên máy chủ: `data/raw` (tải bằng `local_dir`, không dùng cache).
+- Có thể tải model **bằng Python trên máy chủ** (ví dụ Anaconda) hoặc bằng `tools download-models`; hai cách cho cùng cấu trúc thư mục. `download-models` phải **bỏ qua file đã có** (so kích thước) để không tải lại.
+- Lưu ý khi repo nằm trong WSL2 nhưng model tải bằng Python trên Windows: phải chép vào đúng thư mục `models/` của repo trong WSL2 (ví dụ qua `\\wsl.localhost\Ubuntu\home\<tên>\legal-rag-chat\models`), hoặc tải lại từ bên trong WSL2.
+
 ### 2.3 Hồ sơ CPU và ngân sách thời gian (ước lượng, phải đo ở T02)
 
 - Cấu hình server: `-c 3072 -t <số nhân vật lý> -np 1`, model Q4_K_M.
@@ -239,7 +257,7 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 ### Ngày 1
 
 **T00. Khởi tạo repo và nền Docker (P0).** Chi tiết: `plan.md` §3, §4, T00.
-- Ghi đè: compose chỉ có `web`, `api`, `tools`, `llm-cpu` (cộng profile `external` không có dịch vụ LLM, `api` gọi `LLM_BASE_URL` trên máy chủ); bỏ mọi dịch vụ GPU; không có `requirements/gpu.txt`, không có `google-genai`, không có `GEMINI_API_KEY`. `requirements/eval.txt` chỉ cần `pandas`, `matplotlib`. Makefile: `build up down logs models data index calibrate eval-ret eval-gen eval-conv report test lint clean`.
+- Ghi đè: compose chỉ có `web`, `api`, `tools`, `llm-cpu` (cộng profile `external` không có dịch vụ LLM, `api` gọi `LLM_BASE_URL` trên máy chủ); bỏ mọi dịch vụ GPU; **bỏ volume `hf_cache`, dùng bind mount `./models` theo §2.2.1**; không có `requirements/gpu.txt`, không có `google-genai`, không có `GEMINI_API_KEY`. `requirements/eval.txt` chỉ cần `pandas`, `matplotlib`. Makefile: `build up down logs models data index calibrate eval-ret eval-gen eval-conv report test lint clean`.
 - Acceptance:
   - [ ] `docker compose build` thành công; `docker compose run --rm tools --help` liệt kê các lệnh CLI.
   - [ ] `make lint` và `make test` chạy được.
@@ -251,9 +269,9 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
   - [ ] Test gộp cấu hình (profile ghi đè mặc định, env ghi đè profile, thiếu khóa thì báo lỗi rõ); test cache (lần hai trúng, đổi tham số thì không trúng).
 
 **T02. Tải model và đo tốc độ (P0).** Chi tiết: `plan.md` T02.
-- Ghi đè: chỉ tải Qwen2.5-1.5B và 3B (GGUF Q4_K_M), e5-small, reranker. Ghi `docs/hardware_report.md` và **chốt**: model dùng khi phát triển, model cho demo, `rerank_top_n`, `chars_per_token`.
+- Ghi đè: chỉ tải Qwen2.5-1.5B và 3B (GGUF Q4_K_M), e5-small, reranker, **vào `models/` theo bố cục ở §2.2.1** (dùng `local_dir`, bỏ qua file đã có, kiểm tra đủ file bằng cách nạp thử embedding và reranker từ đường dẫn cục bộ). Ghi `docs/hardware_report.md` và **chốt**: model dùng khi phát triển, model cho demo, `rerank_top_n`, `chars_per_token`.
 - Acceptance:
-  - [ ] `make models` tải đủ; báo cáo tốc độ có số thật (embed chunk/giây, độ trễ rerank, token/giây prefill và sinh).
+  - [ ] `make models` tải đủ vào `models/`; nạp được embedding và reranker từ đường dẫn cục bộ khi `HF_HUB_OFFLINE=1`; báo cáo tốc độ có số thật (embed chunk/giây, độ trễ rerank, token/giây prefill và sinh).
 
 **T03. Tải và chuẩn hóa dữ liệu (P0).** Chi tiết: `plan.md` T03 (dùng nguyên văn; đã cập nhật theo dữ liệu thật).
 - Acceptance:
@@ -446,7 +464,7 @@ Vai trò từng file: xem `plan.md` §3 (cây thư mục có chú thích) và b�
 ```bash
 cp .env.example .env                                   # COMPOSE_PROFILES=cpu; không có khóa API nào
 docker compose build
-docker compose run --rm tools download-models         # cần Internet (chỉ bước này)
+docker compose run --rm tools download-models         # cần Internet (chỉ bước này); ghi vào ./models trên máy chủ, bỏ qua file đã có
 docker compose run --rm tools data                     # tải, chuẩn hóa, chia tập, chunk
 docker compose run --rm tools index                    # BM25 + FAISS (chạy buổi tối)
 docker compose run --rm tools calibrate                # hiệu chuẩn ngưỡng từ chối
@@ -485,6 +503,7 @@ make report
 ## 10. Định nghĩa hoàn thành
 
 - [ ] `docker compose up` từ repo sạch ra giao diện chạy được theo README, chạy offline (không cần mạng sau `download-models`).
+- [ ] Model nằm trong `models/` trên máy chủ; `api` chạy được khi `HF_HUB_OFFLINE=1`.
 - [ ] Các tính năng P0 (F01, F02, F03, F04, F06, F09, F10, F14) đạt Acceptance.
 - [ ] Bảng E1 đến E3, G1, G2, M1 đến M4 và oracle có số liệu thật kèm profile, model và cỡ mẫu.
 - [ ] Bộ hội thoại đã duyệt (20 hoặc 10 nếu ghi rõ); 30 nhãn duyệt tay lưu trong `results/`.
@@ -497,7 +516,7 @@ make report
 
 | Khi nào | Việc | Thời gian ước lượng |
 |---|---|---|
-| Ngày 0 | Kiểm tra Docker, ổ đĩa từ 20 GB, RAM, số nhân; tạo repo, đặt `plan.md`, `plan_1week.md`, `AGENTS.md`, `.gitignore`; cho agent chạy trên máy của bạn có quyền Docker; kiểm tra tải được model từ Hugging Face | 2 đến 3 giờ |
+| Ngày 0 | Kiểm tra Docker, ổ đĩa từ 20 GB, RAM, số nhân; tạo repo, đặt `plan.md`, `plan_1week.md`, `AGENTS.md`, `.gitignore`; cho agent chạy trên máy của bạn có quyền Docker; kiểm tra truy cập Hugging Face và **tải sẵn model vào `models/` của repo** (§2.2.1) | 2 đến 3 giờ |
 | Ngày 1 | Đọc `hardware_report.md`, chốt model và kích thước mẫu; kiểm tra số liệu dữ liệu; đọc điều khoản dữ liệu Zalo | 3 đến 4 giờ |
 | Ngày 2 | Liếc qua 30 câu `off_topic`; xem bảng E1; quyết định go/no-go về kích thước corpus | 2 giờ |
 | Ngày 3 | Thử tay vài câu qua CLI; bắt đầu khung báo cáo (30 đến 60 phút mỗi ngày từ hôm nay) | 3 giờ |
