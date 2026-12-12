@@ -17,3 +17,10 @@
 
 - The staged MTEB README does not include terms for the original Zalo AI Challenge data. The MIT metadata is recorded as provided by that dataset card; it is not treated as proof of separate upstream challenge permissions. Verify those terms before redistribution.
 - The generated hardware platform string describes the Linux container runtime. The host workflow remains native Windows PowerShell; no user WSL distribution was used.
+
+### T04: measured small-corpus size
+
+- Verified on 2026-12-12 from `results/splits.json`.
+- Minimum required corpus: 256 laws, 10947 articles.
+- Selected small corpus: 320 laws, 11951 articles, including 64 noise laws.
+- Held-out laws are excluded from tiny/small using canonical law keys and alias IDs; see `heldout_laws` in `results/splits.json`.

@@ -35,6 +35,14 @@ def data() -> None:
 
 
 @app.command()
+def split() -> None:
+    """Create deterministic evaluation splits and corpus subsets."""
+    from scripts.prepare_splits import main as prepare_splits
+
+    prepare_splits()
+
+
+@app.command()
 def index() -> None:
     """Build retrieval indexes."""
     _not_implemented("index")

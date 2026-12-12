@@ -8,3 +8,4 @@
 - T03: local dataset normalized and acceptance invariants checked. Measured counts and source/license notes are generated in [data_card.md](./data_card.md) from [data_summary.json](../results/data_summary.json).
 
 Metrics are kept in the generated reports and `results/`; this log intentionally does not duplicate or round them.
+- T04: deterministic `test300`/`dev`/`pool`, held-out/OOS, and tiny/small corpus artifacts generated; exact sizes and hashes are in `results/splits.json`.

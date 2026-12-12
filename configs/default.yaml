@@ -4,6 +4,7 @@ device: cpu
 paths:
   data: /app/data
   models: /app/models
+  results: /app/results
 cache:
   enabled: true
   directory: /app/.cache
@@ -15,3 +16,15 @@ generation:
   chars_per_token: 3.348961821835231
 retrieval:
   rerank_top_n: 10
+split:
+  seed: 42
+  expected_official_test_count: 788
+  test_size: 300
+  dev_size: 200
+  n_heldout_laws: 10
+  heldout_min_questions: 3
+  heldout_max_articles: 150
+  small_noise_law_fraction: 0.25
+  tiny_article_count: 500
+  tiny_question_count: 30
+  off_topic_count: 30

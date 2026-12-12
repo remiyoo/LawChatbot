@@ -3,6 +3,8 @@ data
 data/*
 !data/sample/
 !data/tiny/
+!src/legalrag/data/
+!src/legalrag/data/**
 models/
 index/
 var/
