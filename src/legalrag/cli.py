@@ -1,5 +1,7 @@
 """Command-line entry point for data, retrieval, and evaluation tasks."""
 
+from pathlib import Path
+
 import typer
 
 app = typer.Typer(no_args_is_help=True, help="Local legal question-answering tools.")
@@ -43,9 +45,26 @@ def split() -> None:
 
 
 @app.command()
-def index() -> None:
-    """Build retrieval indexes."""
-    _not_implemented("index")
+def chunk(
+    corpus_size: str = typer.Option("small", help="Build chunks for small or tiny."),
+    strategy: str = typer.Option("both", help="Chunk fixed, structure, or both."),
+) -> None:
+    """Create reproducible chunks from a corpus subset."""
+    from scripts.chunk_corpus import main as chunk_corpus
+
+    chunk_corpus(corpus_size, strategy)
+
+
+@app.command()
+def index(
+    corpus_size: str = typer.Option("small", help="Build small or tiny only."),
+    strategy: str | None = typer.Option(None, help="Override the configured chunk strategy."),
+    resume: bool = typer.Option(True, "--resume/--no-resume", help="Reuse complete indexes."),
+) -> None:
+    """Build both retrieval indexes for a selected corpus subset."""
+    from scripts.build_index import main as build_index
+
+    build_index(corpus_size, strategy, resume)
 
 
 @app.command()
@@ -55,9 +74,22 @@ def calibrate() -> None:
 
 
 @app.command("eval-ret")
-def eval_ret() -> None:
-    """Evaluate retrieval."""
-    _not_implemented("eval-ret")
+def eval_ret(
+    config: str = typer.Option(
+        "configs/experiments/e01_retrieval.yaml",
+        help="Experiment YAML configuration.",
+    ),
+    split: str = typer.Option("dev", help="Evaluation split: dev, test, or tiny."),
+    sample: int | None = typer.Option(None, min=1, help="Evaluate a deterministic sample."),
+    resume: bool = typer.Option(True, "--resume/--no-resume", help="Reuse cached predictions."),
+    final: bool = typer.Option(False, help="Required to evaluate the official test split."),
+    corpus_size: str | None = typer.Option(None, help="Override corpus size."),
+    strategy: str | None = typer.Option(None, help="Override chunk strategy."),
+) -> None:
+    """Evaluate configured retrieval backends with resumable results."""
+    from scripts.run_retrieval_experiment import main as run_experiment
+
+    run_experiment(Path(config), split, sample, resume, final, corpus_size, strategy)
 
 
 @app.command("chat-data")

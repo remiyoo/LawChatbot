@@ -22,6 +22,7 @@ def main() -> int:
             "models",
             "data",
             "split",
+            "chunk",
             "index",
             "calibrate",
             "eval-ret",
@@ -33,7 +34,9 @@ def main() -> int:
             "clean",
         ),
     )
-    args = parser.parse_args()
+    args, command_args = parser.parse_known_args()
+    if command_args and args.target not in {"chunk", "index", "eval-ret"}:
+        parser.error(f"unexpected arguments for {args.target}: {' '.join(command_args)}")
     compose = ["docker", "compose"]
     commands = {
         "build": compose + ["build"],
@@ -43,6 +46,7 @@ def main() -> int:
         "models": compose + ["run", "--rm", "tools", "download-models"],
         "data": compose + ["run", "--rm", "tools", "data"],
         "split": compose + ["run", "--rm", "tools", "split"],
+        "chunk": compose + ["run", "--rm", "tools", "chunk"],
         "index": compose + ["run", "--rm", "tools", "index"],
         "calibrate": compose + ["run", "--rm", "tools", "calibrate"],
         "eval-ret": compose + ["run", "--rm", "tools", "eval-ret"],
@@ -64,7 +68,8 @@ def main() -> int:
         ],
         "clean": compose + ["down"],
     }
-    result = run(commands[args.target])
+    command = commands[args.target] + command_args
+    result = run(command)
     if result != 0 or args.target != "lint":
         return result
     return run(

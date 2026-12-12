@@ -18,6 +18,13 @@ Values below are generated from `results/hardware_benchmark.json`.
 - LLM generation tokens per second: 0.42085855874042066
 - Measured characters per prompt token: 3.348961821835231
 
+## Index measurements
+
+Values below are generated from `results/index_benchmark.json`.
+
+- small/structure: 2236.2934436339997 seconds; 16070 chunks; 211 cache hits; 15859 cache misses.
+- tiny/structure: 106.14592874099998 seconds; 681 chunks; 3 cache hits; 678 cache misses.
+
 ## Decisions
 
 - Development model: qwen2.5-1.5b-instruct-q4_k_m.gguf

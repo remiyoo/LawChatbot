@@ -25,3 +25,7 @@
 - Selected small corpus: 320 laws, 11951 articles, including 64 noise laws.
 - Held-out selection: 10 laws by `law_key` (configured 10); 54 questions moved to OOS, 4 mixed-label questions dropped.
 - Alias law keys excluded from tiny/small: 0; aliases are not counted as held-out laws.
+
+### T06: Parquet metadata dependency
+
+- The tools image did not include a Parquet engine. The project owner approved adding PyArrow and fetching it during the Docker image build to produce `chunk_meta.parquet`; runtime retrieval remains offline.

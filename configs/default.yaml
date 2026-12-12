@@ -4,6 +4,7 @@ device: cpu
 paths:
   data: /app/data
   models: /app/models
+  index: /app/index
   results: /app/results
 cache:
   enabled: true

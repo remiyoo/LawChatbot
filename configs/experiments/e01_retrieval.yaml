@@ -1,0 +1,11 @@
+name: e01_bm25_vs_dense
+corpus_size: small
+strategy: structure
+backends:
+  - bm25
+  - dense
+top_k:
+  - 1
+  - 5
+  - 10
+chunk_candidates: 100
