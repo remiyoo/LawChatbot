@@ -119,7 +119,7 @@ Chủ đồ án chạy **Windows** với **Docker Desktop** (chế độ Linux c
 
 | Giả định cũ | Thay bằng |
 |---|---|
-| `Makefile` và `make <mục tiêu>` | `tasks.py` ở thư mục gốc, chỉ dùng thư viện chuẩn của Python, chạy bằng `python tasks.py <mục tiêu>`. Mục tiêu: `build up down logs models data split index calibrate eval-ret eval-gen eval-conv report test lint clean`; mỗi mục tiêu chỉ gọi `docker compose ...` |
+| `Makefile` và `make <mục tiêu>` | `tasks.py` ở thư mục gốc, chỉ dùng thư viện chuẩn của Python, chạy bằng `python tasks.py <mục tiêu>`. Mục tiêu: `build up down logs models data split chunk index calibrate eval-ret eval-gen eval-conv report test lint clean`; mỗi mục tiêu chỉ gọi `docker compose ...` |
 | Script `.sh` (`smoke.sh`, `serve_llm.sh`) | Script Python (`scripts/smoke.py`). Chỉ những file chạy **bên trong container** mới được là shell script |
 | Công cụ duyệt đọc phím đơn | `input()` có Enter (gõ `a`, `e`, `d`, `s`, `q` rồi Enter); không dùng `termios`, `tty`, `msvcrt`. Công cụ duyệt chạy **trên máy chủ** bằng Python của Anaconda, chỉ dùng thư viện chuẩn |
 | Lệnh shell trong tài liệu (heredoc, `export`, `$(...)`, `\` xuống dòng) | Lệnh một dòng, hoặc Python. PowerShell 5.1 không có `&&`; dùng Python để nối nhiều bước |

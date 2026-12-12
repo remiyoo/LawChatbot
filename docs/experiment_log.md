@@ -9,3 +9,4 @@
 
 Metrics are kept in the generated reports and `results/`; this log intentionally does not duplicate or round them.
 - T04: deterministic `test300`/`dev`/`pool`, held-out/OOS, and tiny/small corpus artifacts generated; exact sizes and hashes are in `results/splits.json`.
+- T05: deterministic `fixed` and `structure` chunks generated for `small` and `tiny`; structure reconstruction and chunk-ID uniqueness checks passed.
