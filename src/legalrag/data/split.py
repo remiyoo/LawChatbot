@@ -263,18 +263,20 @@ def create_splits(
     result: dict[str, Any] = {
         "seed": config.seed,
         "official_test_question_count": len(test_questions),
+        "selected_law_details": heldout_laws,
         "split_counts": {
             "test300": len(test_sample),
             "dev": len(dev_sample),
             "pool": len(pool),
-            "held_out_law": len(heldout_questions),
+            "held_out_law_questions": len(heldout_questions),
             "mixed_heldout_dropped": len(mixed_heldout_questions),
             "off_topic": len(OFF_TOPIC_QUESTIONS),
             "oos_total": len(oos),
         },
-        "heldout_laws": heldout_laws,
         "tiny_question_ids": sorted(question["qid"] for question in tiny_sample),
         **subset_metrics,
+        "heldout_law_count": len(heldout_law_keys),
+        "heldout_laws": sorted(heldout_law_keys),
         "hashes": {
             "input_articles": _sha256(processed / "articles.jsonl"),
             "input_questions": _sha256(processed / "questions.jsonl"),
@@ -285,6 +287,10 @@ def create_splits(
     result_root = Path(results_root)
     result_root.mkdir(parents=True, exist_ok=True)
     (result_root / "splits.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    (processed / "splits.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )

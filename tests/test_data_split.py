@@ -72,7 +72,12 @@ def test_splits_are_deterministic_disjoint_and_exclude_heldout_aliases(tmp_path:
 
     second = create_splits(data_root, results_root, config)
     assert (results_root / "splits.json").read_bytes() == first_bytes
+    data_manifest = data_root / "processed" / "splits.json"
+    assert data_manifest.read_bytes() == first_bytes
     assert first == second
+    assert first["heldout_law_count"] == 1
+    assert len(first["heldout_laws"]) == 1
+    assert first["split_counts"]["held_out_law_questions"] == 3
 
     processed = data_root / "processed"
     dev = [json.loads(row) for row in (processed / "questions_dev.jsonl").read_text().splitlines()]

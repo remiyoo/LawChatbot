@@ -122,6 +122,7 @@ def build_corpus_subsets(
 
     return {
         "heldout_excluded_law_keys": sorted(excluded_law_keys),
+        "heldout_alias_law_key_count": len(excluded_law_keys - heldout_law_keys),
         "small_minimum_law_count": len(required_laws),
         "small_minimum_article_count": len(minimum_articles),
         "small_noise_law_count": len(noise_laws),

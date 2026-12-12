@@ -1,16 +1,7 @@
 {
   "seed": 42,
   "official_test_question_count": 788,
-  "split_counts": {
-    "test300": 300,
-    "dev": 200,
-    "pool": 2150,
-    "held_out_law": 54,
-    "mixed_heldout_dropped": 4,
-    "off_topic": 30,
-    "oos_total": 84
-  },
-  "heldout_laws": [
+  "selected_law_details": [
     {
       "law_key": "02/2020/tt-byt",
       "article_count": 16,
@@ -72,6 +63,15 @@
       "alias_ids": []
     }
   ],
+  "split_counts": {
+    "test300": 300,
+    "dev": 200,
+    "pool": 2150,
+    "held_out_law_questions": 54,
+    "mixed_heldout_dropped": 4,
+    "off_topic": 30,
+    "oos_total": 84
+  },
   "tiny_question_ids": [
     "0756ed4bcff506bf99f9fabbd0532727",
     "0d82cfbb061cd93855e736ced4f9d094",
@@ -116,6 +116,7 @@
     "63/2020/nd-cp",
     "99/2020/nd-cp"
   ],
+  "heldout_alias_law_key_count": 0,
   "small_minimum_law_count": 256,
   "small_minimum_article_count": 10947,
   "small_noise_law_count": 64,
@@ -189,6 +190,19 @@
   "small_article_count": 11951,
   "tiny_article_count": 500,
   "tiny_question_count": 30,
+  "heldout_law_count": 10,
+  "heldout_laws": [
+    "02/2020/tt-byt",
+    "05/1999/nd-cp",
+    "160/2016/tt-btc",
+    "20/2020/nd-cp",
+    "30/2020/nd-cp",
+    "46/2019/nd-cp",
+    "58/2019/tt-btc",
+    "58/2020/tt-bca",
+    "63/2020/nd-cp",
+    "99/2020/nd-cp"
+  ],
   "hashes": {
     "input_articles": "195bc630a5700b6ce86e7c480aa798afbe92da87d55d69803ab91a137b63ca3e",
     "input_questions": "b747695753085595ea1f4e2dc73ef4b3c921b9b8e819fdad9bcd6f4fc70add05",

@@ -28,8 +28,14 @@ def _record_decision(path: Path, result: dict[str, Any]) -> None:
                 f"{result['small_noise_law_count']} noise laws."
             ),
             (
-                "- Held-out laws are excluded from tiny/small using canonical law keys "
-                "and alias IDs; see `heldout_laws` in `results/splits.json`."
+                f"- Held-out selection: {result['heldout_law_count']} laws by `law_key` "
+                f"(configured {result['parameters']['n_heldout_laws']}); "
+                f"{result['split_counts']['held_out_law_questions']} questions moved to OOS, "
+                f"{result['split_counts']['mixed_heldout_dropped']} mixed-label questions dropped."
+            ),
+            (
+                f"- Alias law keys excluded from tiny/small: "
+                f"{result['heldout_alias_law_key_count']}; aliases are not counted as held-out laws."
             ),
         ]
     )

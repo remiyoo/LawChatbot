@@ -23,4 +23,5 @@
 - Verified on 2026-12-12 from `results/splits.json`.
 - Minimum required corpus: 256 laws, 10947 articles.
 - Selected small corpus: 320 laws, 11951 articles, including 64 noise laws.
-- Held-out laws are excluded from tiny/small using canonical law keys and alias IDs; see `heldout_laws` in `results/splits.json`.
+- Held-out selection: 10 laws by `law_key` (configured 10); 54 questions moved to OOS, 4 mixed-label questions dropped.
+- Alias law keys excluded from tiny/small: 0; aliases are not counted as held-out laws.
