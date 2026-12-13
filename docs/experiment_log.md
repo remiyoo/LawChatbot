@@ -71,9 +71,3 @@ Generated from `results/runs/e03_rerank_off/metrics.json`, `results/runs/e03_rer
 - Chỉ dùng một client OpenAI-compatible; không thêm Gemini. Fake server kiểm tra stream, JSON mode, timeout, retry và cache cho chat không stream.
 - `llm-cpu` chạy GGUF `qwen2.5-1.5b-instruct-q4_k_m.gguf`, chỉ publish `127.0.0.1:8080`; health check, `curl.exe` và client đều nhận phản hồi thật.
 - Benchmark được ghi trong [hardware_report.md](./hardware_report.md) và [hardware_benchmark.json](../results/hardware_benchmark.json); không chạy lại retrieval hay test set.
-
-## T08: LLM client và dịch vụ LLM
-
-- Chỉ dùng một client OpenAI-compatible; không thêm Gemini. Fake server kiểm tra stream, JSON mode, timeout, retry và cache cho chat không stream.
-- `llm-cpu` chạy GGUF `qwen2.5-1.5b-instruct-q4_k_m.gguf`, chỉ publish `127.0.0.1:8080`; health check, `curl.exe` và client đều nhận phản hồi thật.
-- Benchmark được ghi trong [hardware_report.md](./hardware_report.md) và [hardware_benchmark.json](../results/hardware_benchmark.json); không chạy lại retrieval hay test set.
