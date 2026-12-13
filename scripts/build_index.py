@@ -30,8 +30,10 @@ def _update_results(results_path: Path, manifest: dict[str, Any]) -> dict[str, A
             "cache_misses",
         )
     }
-    if not manifest["resumed"] or key not in results["builds"]:
+    if key not in results["builds"]:
         results["builds"][key] = build
+    elif not manifest["resumed"]:
+        results.setdefault("rebuilds", {})[key] = build
     results_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = results_path.with_suffix(results_path.suffix + ".tmp")
     temporary.write_text(

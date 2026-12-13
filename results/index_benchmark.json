@@ -15,6 +15,32 @@
       "build_seconds": 2236.2934436339997,
       "cache_hits": 211,
       "cache_misses": 15859
+    },
+    "small/fixed": {
+      "corpus_size": "small",
+      "strategy": "fixed",
+      "chunk_count": 16506,
+      "build_seconds": 904.0142012470001,
+      "cache_hits": 14337,
+      "cache_misses": 2169
+    }
+  },
+  "rebuilds": {
+    "small/structure": {
+      "corpus_size": "small",
+      "strategy": "structure",
+      "chunk_count": 16070,
+      "build_seconds": 29.737031153000316,
+      "cache_hits": 16070,
+      "cache_misses": 0
+    },
+    "small/fixed": {
+      "corpus_size": "small",
+      "strategy": "fixed",
+      "chunk_count": 16506,
+      "build_seconds": 31.59437721500035,
+      "cache_hits": 16506,
+      "cache_misses": 0
     }
   }
 }

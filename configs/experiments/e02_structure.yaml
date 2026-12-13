@@ -1,0 +1,13 @@
+name: e02_structure
+corpus_size: small
+strategy: structure
+backends:
+  - hybrid
+top_k:
+  - 1
+  - 5
+  - 10
+chunk_candidates: 100
+rerank: false
+rrf_k: 60
+k_each: 50

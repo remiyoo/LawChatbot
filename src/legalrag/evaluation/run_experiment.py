@@ -19,6 +19,7 @@ from legalrag.retrieval.index import (
     config_fingerprint,
     load_index_manifest,
 )
+from legalrag.retrieval.reranker import model_fingerprint
 from legalrag.retrieval.retriever import Retriever
 from legalrag.utils.io import read_jsonl, write_jsonl
 
@@ -118,11 +119,21 @@ def run_experiment(
     if split in {"dev", "test"} and selected_corpus != "small":
         raise ValueError("Dev/test evaluation must use the small corpus.")
     backends = [str(backend) for backend in experiment["backends"]]
-    if not backends or any(backend not in {"bm25", "dense"} for backend in backends):
-        raise ValueError("Experiment backends must be bm25 and/or dense.")
+    if not backends or any(backend not in {"bm25", "dense", "hybrid"} for backend in backends):
+        raise ValueError("Experiment backends must be bm25, dense, and/or hybrid.")
     top_k = tuple(int(k) for k in experiment["top_k"])
     if not top_k or any(k <= 0 for k in top_k):
         raise ValueError("Experiment top_k values must be positive.")
+    rerank_enabled = experiment.get("rerank", False)
+    if not isinstance(rerank_enabled, bool):
+        raise TypeError("Experiment 'rerank' setting must be a boolean.")
+    rrf_k = int(experiment.get("rrf_k", 60))
+    k_each = int(experiment.get("k_each", 50))
+    rerank_top_n = int(experiment.get("rerank_top_n", retrieval_settings["reranker"]["top_n"]))
+    if rrf_k < 0 or k_each <= 0 or rerank_top_n <= 0:
+        raise ValueError("RRF and reranker cutoffs must be positive.")
+    if rerank_enabled and any(backend != "hybrid" for backend in backends):
+        raise ValueError("Reranking is supported only with the hybrid backend.")
     query_path = _question_path(data_root, split)
     if not query_path.is_file():
         raise FileNotFoundError(f"Evaluation questions are missing: {query_path}")
@@ -145,29 +156,38 @@ def run_experiment(
     )
     index_artifacts = [
         index_dir / "chunk_meta.parquet",
-        *([index_dir / "bm25" / "params.index.json"] if "bm25" in backends else []),
-        *([index_dir / "faiss.index"] if "dense" in backends else []),
+        *(
+            [index_dir / "bm25" / "params.index.json"]
+            if any(backend in {"bm25", "hybrid"} for backend in backends)
+            else []
+        ),
+        *(
+            [index_dir / "faiss.index"]
+            if any(backend in {"dense", "hybrid"} for backend in backends)
+            else []
+        ),
     ]
     missing_artifacts = [artifact for artifact in index_artifacts if not artifact.is_file()]
     if missing_artifacts:
         raise FileNotFoundError(f"Retrieval index artifact is missing: {missing_artifacts[0]}")
+    config_payload = {
+        "experiment": experiment,
+        "split": split,
+        "sample_qids": [question["qid"] for question in questions],
+        "question_sha256": _sha256(query_path),
+        "retrieval_sha256": _sha256(retrieval_path),
+        "index_config_sha256": config_fingerprint(retrieval_settings, model_path),
+        "index_chunk_sha256": index_manifest["chunk_sha256"],
+        "index_config_manifest_sha256": index_manifest["config_sha256"],
+        "corpus_size": selected_corpus,
+        "strategy": selected_strategy,
+    }
+    if rerank_enabled:
+        config_payload["reranker_model_sha256"] = model_fingerprint(
+            Path(retrieval_settings["reranker"]["model_path"])
+        )
     config_hash = hashlib.sha256(
-        json.dumps(
-            {
-                "experiment": experiment,
-                "split": split,
-                "sample_qids": [question["qid"] for question in questions],
-                "question_sha256": _sha256(query_path),
-                "retrieval_sha256": _sha256(retrieval_path),
-                "index_config_sha256": config_fingerprint(retrieval_settings, model_path),
-                "index_chunk_sha256": index_manifest["chunk_sha256"],
-                "index_config_manifest_sha256": index_manifest["config_sha256"],
-                "corpus_size": selected_corpus,
-                "strategy": selected_strategy,
-            },
-            sort_keys=True,
-            ensure_ascii=False,
-        ).encode("utf-8")
+        json.dumps(config_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
     ).hexdigest()
     suffix = _run_suffix(split, sample)
     run_name = str(experiment["name"]) if not suffix else f"{experiment['name']}-{suffix}"
@@ -195,6 +215,10 @@ def run_experiment(
             backend=backend,
             settings=settings,
             retrieval_settings=retrieval_settings,
+            rerank=rerank_enabled,
+            rrf_k=rrf_k,
+            k_each=k_each,
+            rerank_top_n=rerank_top_n,
         )
         for backend in backends
     }

@@ -22,6 +22,7 @@ Values below are generated from `results/hardware_benchmark.json`.
 
 Values below are generated from `results/index_benchmark.json`.
 
+- small/fixed: 904.0142012470001 seconds; 16506 chunks; 14337 cache hits; 2169 cache misses.
 - small/structure: 2236.2934436339997 seconds; 16070 chunks; 211 cache hits; 15859 cache misses.
 - tiny/structure: 106.14592874099998 seconds; 681 chunks; 3 cache hits; 678 cache misses.
 

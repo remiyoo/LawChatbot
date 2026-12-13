@@ -1,0 +1,14 @@
+name: e03_rerank_off
+corpus_size: small
+strategy: structure
+backends:
+  - hybrid
+top_k:
+  - 1
+  - 5
+  - 10
+chunk_candidates: 100
+rerank: false
+rrf_k: 60
+k_each: 50
+rerank_top_n: 10

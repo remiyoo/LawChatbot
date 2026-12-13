@@ -14,4 +14,5 @@ chunking:
 reranker:
   model_path: /app/models/rerank/bge-reranker-v2-m3
   max_length: 384
+  batch_size: 16
   top_n: 10
