@@ -330,8 +330,8 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 **T09. Prompt, sinh câu trả lời, trích dẫn, ngưỡng từ chối (P0).** Chi tiết: `plan.md` T09.
 - Ghi đè: hiệu chuẩn một ngưỡng `τ` trên điểm rerank (dev 200 câu và OOS); bỏ `tau_no_rerank`. Mã đánh dấu `KHONG_DU_CAN_CU`.
 - Acceptance:
-  - [ ] Test trích dẫn (`[0]`, `[9]`, lặp), ngân sách token, từ chối với LLM giả; `index/calibration.json` có `τ` và chỉ số.
-  - [ ] Chạy thử qua CLI 10 câu: trích dẫn đúng điều và từ chối đúng câu off-topic.
+  - [x] Test trích dẫn (`[0]`, `[9]`, lặp), ngân sách token, từ chối với LLM giả; `index/calibration.json` có `τ` và chỉ số.
+  - [x] Chạy thử qua CLI 10 câu: trích dẫn đúng điều và từ chối đúng câu off-topic.
 
 ### Ngày 4
 

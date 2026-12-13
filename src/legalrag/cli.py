@@ -70,7 +70,17 @@ def index(
 @app.command()
 def calibrate() -> None:
     """Calibrate the refusal threshold."""
-    _not_implemented("calibrate")
+    from scripts.calibrate import main as calibrate_main
+
+    calibrate_main()
+
+
+@app.command()
+def ask(question: str) -> None:
+    """Run one retrieval-and-answer request."""
+    from scripts.ask import main as ask_main
+
+    ask_main(question)
 
 
 @app.command("eval-ret")

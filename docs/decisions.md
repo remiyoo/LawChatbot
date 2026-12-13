@@ -29,3 +29,9 @@
 ### T06: Parquet metadata dependency
 
 - The tools image did not include a Parquet engine. The project owner approved adding PyArrow and fetching it during the Docker image build to produce `chunk_meta.parquet`; runtime retrieval remains offline.
+
+## 2026-12-13
+
+### T09: live LLM model verification
+
+- `curl.exe http://127.0.0.1:8080/v1/models` reported `qwen2.5-3b-instruct` during the T09 CLI acceptance checks. The T08 experiment log records the earlier 1.5B model/benchmark; no model setting was changed for T09.

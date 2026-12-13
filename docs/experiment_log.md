@@ -71,3 +71,16 @@ Generated from `results/runs/e03_rerank_off/metrics.json`, `results/runs/e03_rer
 - Chỉ dùng một client OpenAI-compatible; không thêm Gemini. Fake server kiểm tra stream, JSON mode, timeout, retry và cache cho chat không stream.
 - `llm-cpu` chạy GGUF `qwen2.5-1.5b-instruct-q4_k_m.gguf`, chỉ publish `127.0.0.1:8080`; health check, `curl.exe` và client đều nhận phản hồi thật.
 - Benchmark được ghi trong [hardware_report.md](./hardware_report.md) và [hardware_benchmark.json](../results/hardware_benchmark.json); không chạy lại retrieval hay test set.
+
+## T09: Prompt, citations và refusal threshold
+
+Generated calibration artifacts: `results/calibration/metrics.json`, `results/calibration/predictions.jsonl`, and `index/calibration.json`.
+
+| Threshold | Dev answerable | Precision | Recall | F1 | OOS rejected | OOS rejection rate |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5800 | 200 | 0.8950 | 0.9800 | 0.9356 | 61/84 | 0.7262 |
+
+- Threshold configuration: small/structure, hybrid RRF (`k=60`, `k_each=50`), reranker enabled (`top_n=10` chunks), 100 chunk candidates; OOS contains 54 held-out-law and 30 off-topic questions. Confusion counts: TP=196, FN=4, TN=61, FP=23. The dev recall floor of 0.9000 was met.
+- CLI acceptance: five distinct dev questions produced valid citations mapped to the labelled articles (15/2019/TT-BYT Điều 26; 28/2018/TT-BTC Điều 8; 19/2010/TT-BTNMT Điều 7; 214/2016/TT-BTC Điều 2; 59/2020/QH14 Điều 47). Five off-topic questions were rejected with `KHONG_DU_CAN_CU`; their top scores were 0.0000–0.0003, below τ.
+- The live `/v1/models` endpoint reported `qwen2.5-3b-instruct` for these CLI checks; no model configuration was changed. The historical T08 benchmark/model record above was not rerun.
+- `python tasks.py lint` passed; `python tasks.py test` passed (40 tests).
