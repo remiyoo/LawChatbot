@@ -7,7 +7,7 @@
 - T02: local embedding and reranker loaded offline; model weights were not downloaded. Measurements and selected settings are generated in [hardware_report.md](./hardware_report.md) from [hardware_benchmark.json](../results/hardware_benchmark.json).
 - T03: local dataset normalized and acceptance invariants checked. Measured counts and source/license notes are generated in [data_card.md](./data_card.md) from [data_summary.json](../results/data_summary.json).
 
-Metrics are kept in the generated reports and `results/`; this log intentionally does not duplicate or round them.
+Metrics in the tables are rounded to four decimal places; full precision remains in `results/`.
 - T04: deterministic `test300`/`dev`/`pool`, held-out/OOS, and tiny/small corpus artifacts generated; exact sizes and hashes are in `results/splits.json`.
 - T05: deterministic `fixed` and `structure` chunks generated for `small` and `tiny`; structure reconstruction and chunk-ID uniqueness checks passed.
 
@@ -15,29 +15,59 @@ Metrics are kept in the generated reports and `results/`; this log intentionally
 
 ## E1: BM25, dense và hybrid trên dev
 
-Generated from `results/runs/e01_bm25_dense_hybrid/metrics.json` (200 queries; no values rounded).
+Generated from `results/runs/e01_bm25_dense_hybrid/metrics.json` (200 queries; metrics rounded to four decimal places).
 
-| Variant | hit@1 | hit@5 | hit@10 | recall@1 | recall@5 | recall@10 | mrr | ndcg@10 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| bm25 | 0.575 | 0.805 | 0.87 | 0.5725 | 0.7966666666666667 | 0.8616666666666667 | 0.6768531746031745 | 0.7207397866890701 |
-| dense | 0.595 | 0.87 | 0.91 | 0.5866666666666667 | 0.8591666666666667 | 0.8991666666666667 | 0.7094623015873013 | 0.7525241092330509 |
-| hybrid | 0.62 | 0.875 | 0.925 | 0.6175 | 0.8666666666666667 | 0.9166666666666667 | 0.7247539682539685 | 0.7694095845775402 |
+| Variant | corpus_size | articles | chunks | embedding | reranker | rerank_top_n | seed | run date |
+| --- | --- | ---: | ---: | --- | --- | ---: | ---: | --- |
+| bm25 | small | 11951 | 16070 | multilingual-e5-small | bge-reranker-v2-m3 (off) | 10 | 42 | 2026-12-13 |
+| dense | small | 11951 | 16070 | multilingual-e5-small | bge-reranker-v2-m3 (off) | 10 | 42 | 2026-12-13 |
+| hybrid | small | 11951 | 16070 | multilingual-e5-small | bge-reranker-v2-m3 (off) | 10 | 42 | 2026-12-13 |
+
+| Variant | hit@1 | hit@1 count/200 | hit@5 | hit@5 count/200 | hit@10 | hit@10 count/200 | recall@1 | recall@5 | recall@10 | mrr | ndcg@10 | mean/query (s) | p95/query (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| bm25 | 0.5750 | 115 | 0.8050 | 161 | 0.8700 | 174 | 0.5725 | 0.7967 | 0.8617 | 0.6769 | 0.7207 | 0.0012 | 0.0015 |
+| dense | 0.5950 | 119 | 0.8700 | 174 | 0.9100 | 182 | 0.5867 | 0.8592 | 0.8992 | 0.7095 | 0.7525 | 0.0016 | 0.0020 |
+| hybrid | 0.6200 | 124 | 0.8750 | 175 | 0.9250 | 185 | 0.6175 | 0.8667 | 0.9167 | 0.7248 | 0.7694 | 0.0020 | 0.0024 |
 
 ## E2: fixed so với structure trên dev (hybrid, không rerank)
 
-Generated from `results/runs/e02_fixed/metrics.json`, `results/runs/e02_structure/metrics.json` (200 queries; no values rounded).
+Generated from `results/runs/e02_fixed/metrics.json`, `results/runs/e02_structure/metrics.json` (200 queries; metrics rounded to four decimal places).
 
-| Variant | hit@1 | hit@5 | hit@10 | recall@1 | recall@5 | recall@10 | mrr | ndcg@10 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fixed | 0.61 | 0.86 | 0.92 | 0.6075 | 0.8516666666666667 | 0.9116666666666667 | 0.7125297619047619 | 0.7593238953063919 |
-| structure | 0.62 | 0.875 | 0.925 | 0.6175 | 0.8666666666666667 | 0.9166666666666667 | 0.7247539682539685 | 0.7694095845775402 |
+| Variant | corpus_size | articles | chunks | embedding | reranker | rerank_top_n | seed | run date |
+| --- | --- | ---: | ---: | --- | --- | ---: | ---: | --- |
+| fixed | small | 11951 | 16506 | multilingual-e5-small | bge-reranker-v2-m3 (off) | 10 | 42 | 2026-12-13 |
+| structure | small | 11951 | 16070 | multilingual-e5-small | bge-reranker-v2-m3 (off) | 10 | 42 | 2026-12-13 |
+
+| Variant | hit@1 | hit@1 count/200 | hit@5 | hit@5 count/200 | hit@10 | hit@10 count/200 | recall@1 | recall@5 | recall@10 | mrr | ndcg@10 | mean/query (s) | p95/query (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fixed | 0.6100 | 122 | 0.8600 | 172 | 0.9200 | 184 | 0.6075 | 0.8517 | 0.9117 | 0.7125 | 0.7593 | 0.0136 | 0.0173 |
+| structure | 0.6200 | 124 | 0.8750 | 175 | 0.9250 | 185 | 0.6175 | 0.8667 | 0.9167 | 0.7248 | 0.7694 | 0.0027 | 0.0033 |
 
 ## E3: rerank bật/tắt trên dev (hybrid, structure)
 
-Generated from `results/runs/e03_rerank_off/metrics.json`, `results/runs/e03_rerank_on/metrics.json` (200 queries; no values rounded).
+Generated from `results/runs/e03_rerank_off/metrics.json`, `results/runs/e03_rerank_on/metrics.json` (200 queries; metrics rounded to four decimal places).
 
-| Variant | hit@1 | hit@5 | hit@10 | recall@1 | recall@5 | recall@10 | mrr | ndcg@10 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| rerank_off | 0.62 | 0.875 | 0.925 | 0.6175 | 0.8666666666666667 | 0.9166666666666667 | 0.7247539682539685 | 0.7694095845775402 |
-| rerank_on | 0.805 | 0.905 | 0.915 | 0.7991666666666667 | 0.8966666666666667 | 0.9066666666666667 | 0.8501388888888887 | 0.861704383755888 |
+| Variant | corpus_size | articles | chunks | embedding | reranker | rerank_top_n | seed | run date |
+| --- | --- | ---: | ---: | --- | --- | ---: | ---: | --- |
+| rerank_off | small | 11951 | 16070 | multilingual-e5-small | bge-reranker-v2-m3 (off) | 10 | 42 | 2026-12-13 |
+| rerank_on | small | 11951 | 16070 | multilingual-e5-small | bge-reranker-v2-m3 (on) | 10 | 42 | 2026-12-13 |
+
+| Variant | hit@1 | hit@1 count/200 | hit@5 | hit@5 count/200 | hit@10 | hit@10 count/200 | recall@1 | recall@5 | recall@10 | mrr | ndcg@10 | mean/query (s) | p95/query (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| rerank_off | 0.6200 | 124 | 0.8750 | 175 | 0.9250 | 185 | 0.6175 | 0.8667 | 0.9167 | 0.7248 | 0.7694 | 0.0028 | 0.0035 |
+| rerank_on | 0.8050 | 161 | 0.9050 | 181 | 0.9150 | 183 | 0.7992 | 0.8967 | 0.9067 | 0.8501 | 0.8617 | 8.4397 | 11.2707 |
+
+### E3 diagnosis (saved predictions; no rerun)
+
+- `rerank_top_n=10` is applied to **chunks**, before article aggregation. The resulting list averages 8.5300 distinct articles; 137/200 queries have fewer than 10, and 63 have 10.
+- hit@10 changes from 185 to 183 queries: 2 previously-hit queries become misses and 0 go the other way.
+- The reranker scores only the first top-N fused chunks. Multiple selected chunks can belong to one article and collapse during aggregation; candidates after the chunk cutoff are not used to refill the article list.
+- Proposed follow-up, **not applied or rerun pending approval**: form at least 10 distinct article candidates before reranking (and define the article-level score), then compare against this saved baseline.
+
 - T07: E1 (BM25/dense/hybrid), E2 (fixed/structure) và E3 (rerank bật/tắt) đã chạy trên dev; không chạy tập test.
+
+## T08: LLM client và dịch vụ LLM
+
+- Chỉ dùng một client OpenAI-compatible; không thêm Gemini. Fake server kiểm tra stream, JSON mode, timeout, retry và cache cho chat không stream.
+- `llm-cpu` chạy GGUF `qwen2.5-1.5b-instruct-q4_k_m.gguf`, chỉ publish `127.0.0.1:8080`; health check, `curl.exe` và client đều nhận phản hồi thật.
+- Benchmark được ghi trong [hardware_report.md](./hardware_report.md) và [hardware_benchmark.json](../results/hardware_benchmark.json); không chạy lại retrieval hay test set.

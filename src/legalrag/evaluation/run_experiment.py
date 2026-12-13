@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import random
+import statistics
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -85,6 +87,49 @@ def _save_predictions(path: Path, rows: list[dict[str, Any]]) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
     write_jsonl(temporary, sorted(rows, key=lambda row: (row["qid"], row["backend"])))
     temporary.replace(path)
+
+
+def _latency_summary(values: list[float]) -> dict[str, float | int]:
+    if not values:
+        raise ValueError("Latency summaries require at least one query.")
+    if any(not math.isfinite(value) or value < 0 for value in values):
+        raise ValueError("Query latencies must be finite and non-negative.")
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * 0.95
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    p95 = ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
+    return {
+        "query_count": len(ordered),
+        "mean_seconds": statistics.fmean(ordered),
+        "p95_seconds": p95,
+    }
+
+
+def update_saved_timing(run_dir: str | Path) -> dict[str, Any]:
+    """Add per-query latency summaries to a completed run without rerunning retrieval."""
+    directory = Path(run_dir)
+    predictions_path = directory / "predictions.jsonl"
+    timing_path = directory / "timing.json"
+    if not predictions_path.is_file() or not timing_path.is_file():
+        raise FileNotFoundError(f"Run timing inputs are missing from {directory}.")
+    predictions = list(read_jsonl(predictions_path))
+    if not predictions:
+        raise ValueError(f"Run has no saved predictions: {directory}")
+    by_backend: dict[str, list[float]] = {}
+    for prediction in predictions:
+        backend = str(prediction["backend"])
+        by_backend.setdefault(backend, []).append(float(prediction["retrieval_seconds"]))
+    timing = json.loads(timing_path.read_text(encoding="utf-8"))
+    timing["per_query_seconds"] = {
+        backend: _latency_summary(values) for backend, values in by_backend.items()
+    }
+    timing_path.write_text(
+        json.dumps(timing, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    return timing
 
 
 def run_experiment(
@@ -305,6 +350,15 @@ def run_experiment(
             "started_at": started_at,
             "duration_seconds": time.perf_counter() - started,
             "backend_seconds": backend_seconds,
+            "per_query_seconds": {
+                backend: _latency_summary(
+                    [
+                        float(predictions[(str(question["qid"]), backend)]["retrieval_seconds"])
+                        for question in questions
+                    ]
+                )
+                for backend in backends
+            },
         },
     )
     return result
