@@ -3,22 +3,22 @@
     "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41",
     "processor": "Intel(R) Core(TM) Ultra 7 255H",
     "logical_cpu_count": 16,
-    "memory_bytes_visible_to_container": 16510726144,
+    "memory_bytes_visible_to_container": 16510730240,
     "profile": "cpu"
   },
   "embedding": {
     "chunks": 500,
-    "elapsed_seconds": 31.308176861999982,
-    "chunks_per_second": 15.97026879603681
+    "elapsed_seconds": 31.132934965000004,
+    "chunks_per_second": 16.060162672170343
   },
   "reranker": {
     "pairs_per_run": 20,
     "runs": 10,
-    "mean_latency_seconds": 21.365841043499994
+    "mean_latency_seconds": 20.119992371999977
   },
   "llm": {
-    "prefill_seconds": 2.535597695999968,
-    "generation_tokens_per_second": 0.42085855874042066,
+    "prefill_seconds": 12.28179137099994,
+    "generation_tokens_per_second": 0.5713276456858014,
     "prompt_tokens": 1493,
     "completion_tokens": 64,
     "chars_per_token": 3.348961821835231

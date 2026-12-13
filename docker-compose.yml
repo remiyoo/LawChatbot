@@ -73,6 +73,8 @@ services:
   llm-cpu:
     image: ghcr.io/ggml-org/llama.cpp:server
     profiles: ["cpu"]
+    ports:
+      - "127.0.0.1:8080:8080"
     command:
       - -m
       - /models/${LLM_GGUF:-qwen2.5-3b-instruct-q4_k_m.gguf}

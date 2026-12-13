@@ -7,24 +7,16 @@ Values below are generated from `results/hardware_benchmark.json`.
 - Platform: Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.41
 - Processor: Intel(R) Core(TM) Ultra 7 255H
 - Logical CPUs: 16
-- Memory visible to container (bytes): 16510726144
+- Memory visible to container (bytes): 16510730240
 - Profile: cpu
 
 ## Measurements
 
-- Embedding chunks per second: 15.97026879603681
-- Reranker mean latency (seconds): 21.365841043499994
-- LLM prefill to first token (seconds): 2.535597695999968
-- LLM generation tokens per second: 0.42085855874042066
+- Embedding chunks per second: 16.060162672170343
+- Reranker mean latency (seconds): 20.119992371999977
+- LLM prefill to first token (seconds): 12.28179137099994
+- LLM generation tokens per second: 0.5713276456858014
 - Measured characters per prompt token: 3.348961821835231
-
-## Index measurements
-
-Values below are generated from `results/index_benchmark.json`.
-
-- small/fixed: 904.0142012470001 seconds; 16506 chunks; 14337 cache hits; 2169 cache misses.
-- small/structure: 2236.2934436339997 seconds; 16070 chunks; 211 cache hits; 15859 cache misses.
-- tiny/structure: 106.14592874099998 seconds; 681 chunks; 3 cache hits; 678 cache misses.
 
 ## Decisions
 
