@@ -17,6 +17,7 @@ from legalrag.generation.calibration import (
     calibration_fingerprint,
     sha256_file,
 )
+from legalrag.generation.model_info import gguf_file_info
 from legalrag.retrieval.index import load_index_manifest
 from legalrag.retrieval.retriever import Retriever
 from legalrag.utils.io import read_jsonl, write_jsonl
@@ -172,6 +173,10 @@ def run_calibration() -> dict[str, Any]:
         "created_at": datetime.now(UTC).isoformat(),
         "tau": threshold_metrics["threshold"],
         "config_sha256": config_sha256,
+        "gguf_file": gguf_file_info(
+            Path(settings["paths"]["models"]) / "llm",
+            str(settings["generation"]["llm_gguf"]),
+        ),
         "data_sha256": {"dev": dev_sha256, "oos": oos_sha256},
         "retrieval": {
             "corpus_size": "small",

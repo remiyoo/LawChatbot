@@ -26,6 +26,7 @@ def main() -> int:
             "index",
             "calibrate",
             "ask",
+            "benchmark",
             "eval-ret",
             "eval-gen",
             "eval-conv",
@@ -36,7 +37,7 @@ def main() -> int:
         ),
     )
     args, command_args = parser.parse_known_args()
-    if command_args and args.target not in {"chunk", "index", "eval-ret", "ask"}:
+    if command_args and args.target not in {"chunk", "index", "eval-ret", "ask", "benchmark"}:
         parser.error(f"unexpected arguments for {args.target}: {' '.join(command_args)}")
     compose = ["docker", "compose"]
     commands = {
@@ -51,6 +52,7 @@ def main() -> int:
         "index": compose + ["run", "--rm", "tools", "index"],
         "calibrate": compose + ["run", "--rm", "tools", "calibrate"],
         "ask": compose + ["run", "--rm", "tools", "ask"],
+        "benchmark": compose + ["run", "--rm", "tools", "benchmark"],
         "eval-ret": compose + ["run", "--rm", "tools", "eval-ret"],
         "eval-gen": compose + ["run", "--rm", "tools", "eval-gen"],
         "eval-conv": compose + ["run", "--rm", "tools", "eval-conv"],

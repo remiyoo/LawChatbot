@@ -16,6 +16,7 @@ import yaml
 
 from legalrag.config import load_settings
 from legalrag.evaluation.retrieval_metrics import aggregate_metrics, query_metrics
+from legalrag.generation.model_info import gguf_file_info
 from legalrag.retrieval.index import (
     _write_json,
     config_fingerprint,
@@ -337,6 +338,10 @@ def run_experiment(
         "sample": sample,
         "corpus_size": selected_corpus,
         "strategy": selected_strategy,
+        "gguf_file": gguf_file_info(
+            Path(settings["paths"]["models"]) / "llm",
+            str(settings["generation"]["llm_gguf"]),
+        ),
         "config_sha256": config_hash,
     }
     config_snapshot_path = run_dir / "config.yaml"

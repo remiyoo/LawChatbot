@@ -17,16 +17,60 @@
     "mean_latency_seconds": 20.119992371999977
   },
   "llm": {
-    "prefill_seconds": 12.28179137099994,
-    "generation_tokens_per_second": 0.5713276456858014,
-    "prompt_tokens": 1493,
-    "completion_tokens": 64,
-    "chars_per_token": 3.348961821835231
+    "model_name": "/models/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "gguf_file": {
+      "name": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "size_bytes": 2104932768
+    },
+    "benchmark_type": "llm_only",
+    "measured_at": "2026-12-14T04:21:53.038591+00:00",
+    "repeat_count": 3,
+    "runs": [
+      {
+        "prefill_seconds": 18.069923848999963,
+        "generation_seconds": 151.31611346200003,
+        "generation_tokens_per_second": 0.4229556161318689,
+        "prompt_tokens": 1493,
+        "completion_tokens": 64,
+        "chars_per_token": 3.348961821835231
+      },
+      {
+        "prefill_seconds": 2.317623580999964,
+        "generation_seconds": 155.67845747100006,
+        "generation_tokens_per_second": 0.41110376502748935,
+        "prompt_tokens": 1493,
+        "completion_tokens": 64,
+        "chars_per_token": 3.348961821835231
+      },
+      {
+        "prefill_seconds": 2.1590039889999844,
+        "generation_seconds": 190.62425162599993,
+        "generation_tokens_per_second": 0.3357390229946524,
+        "prompt_tokens": 1493,
+        "completion_tokens": 64,
+        "chars_per_token": 3.348961821835231
+      }
+    ],
+    "prefill_seconds": 7.515517139666637,
+    "prefill_tokens_per_second": 198.65565765527938,
+    "generation_tokens_per_second": 0.38583749507834497,
+    "prompt_tokens": 1493.0,
+    "completion_tokens": 64.0,
+    "chars_per_token": 3.3489618218352306,
+    "estimated_turn_seconds": 406.37545530184633,
+    "estimate_components": {
+      "prompt_tokens": 1500,
+      "generation_tokens": 150,
+      "rerank_candidates": 10,
+      "rerank_seconds": 10.059996185999989,
+      "rerank_source_pairs": 20,
+      "rerank_source_mean_latency_seconds": 20.119992371999977
+    }
   },
   "decisions": {
-    "development_model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "development_model": "qwen2.5-3b-instruct-q4_k_m.gguf",
     "demo_model": "qwen2.5-3b-instruct-q4_k_m.gguf",
     "rerank_top_n": 10,
-    "chars_per_token": 3.348961821835231
+    "chars_per_token": 3.3489618218352306
   }
 }

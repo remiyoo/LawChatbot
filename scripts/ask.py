@@ -16,6 +16,7 @@ from legalrag.config import load_settings
 from legalrag.generation.answer import AnswerEvent, answer
 from legalrag.generation.calibration import calibration_fingerprint, sha256_file
 from legalrag.generation.llm_client import LLMClient
+from legalrag.generation.model_info import llama_server_model_name
 from legalrag.retrieval.index import load_index_manifest
 from legalrag.retrieval.retriever import Retriever
 
@@ -146,9 +147,10 @@ def main(question: str) -> None:
         retrieval_started = time.perf_counter()
         hits = retriever.search(question, top_k=5, chunk_candidates=100)
         retrieval_seconds = time.perf_counter() - retrieval_started
+        base_url = os.environ.get("LLM_BASE_URL", "http://llm:8080/v1")
         client = LLMClient(
-            os.environ.get("LLM_BASE_URL", "http://llm:8080/v1"),
-            os.environ.get("LLM_MODEL", "qwen2.5-3b-instruct"),
+            base_url,
+            llama_server_model_name(base_url),
             cache_dir=Path(settings["cache"]["directory"]) / "llm",
             cache_enabled=bool(settings["cache"]["enabled"]),
         )

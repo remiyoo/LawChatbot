@@ -34,4 +34,12 @@
 
 ### T09: live LLM model verification
 
-- `curl.exe http://127.0.0.1:8080/v1/models` reported `qwen2.5-3b-instruct` during the T09 CLI acceptance checks. The T08 experiment log records the earlier 1.5B model/benchmark; no model setting was changed for T09.
+- `curl.exe http://127.0.0.1:8080/v1/models` reported `qwen2.5-3b-instruct` during the T09 CLI acceptance checks. The T08 model note was corrected on 2026-12-14 after owner confirmation.
+
+## 2026-12-14
+
+### T08/T09 GGUF and benchmark identity
+
+- The project owner confirmed the model actually used at T08 and T09 was Qwen2.5-3B-Instruct. The mounted file is `models/llm/qwen2.5-3b-instruct-q4_k_m.gguf`, verified at 2,104,932,768 bytes.
+- The previous `results/hardware_benchmark.json` did not contain GGUF identity, so its LLM-only component was rerun three times with the 3B model. The resulting file identity, timings, and estimate are recorded in that JSON and `docs/hardware_report.md`.
+- Removed the manually set llama-server alias. Verification via `/v1/models` returned `/models/qwen2.5-3b-instruct-q4_k_m.gguf`, confirming the server-generated ID follows the configured GGUF path.

@@ -69,8 +69,9 @@ Generated from `results/runs/e03_rerank_off/metrics.json`, `results/runs/e03_rer
 ## T08: LLM client và dịch vụ LLM
 
 - Chỉ dùng một client OpenAI-compatible; không thêm Gemini. Fake server kiểm tra stream, JSON mode, timeout, retry và cache cho chat không stream.
-- `llm-cpu` chạy GGUF `qwen2.5-1.5b-instruct-q4_k_m.gguf`, chỉ publish `127.0.0.1:8080`; health check, `curl.exe` và client đều nhận phản hồi thật.
-- Benchmark được ghi trong [hardware_report.md](./hardware_report.md) và [hardware_benchmark.json](../results/hardware_benchmark.json); không chạy lại retrieval hay test set.
+- `llm-cpu` chạy GGUF `qwen2.5-3b-instruct-q4_k_m.gguf`, chỉ publish `127.0.0.1:8080`; health check, `curl.exe` và client đều nhận phản hồi thật.
+- Chủ đồ án xác nhận model thực tế dùng ở T08 và T09 là Qwen2.5-3B-Instruct, không phải 1.5B.
+- Benchmark LLM được đo lại riêng ba lượt, không chạy lại embedding, reranker hay tập test; kết quả và định danh GGUF ở [hardware_report.md](./hardware_report.md) và [hardware_benchmark.json](../results/hardware_benchmark.json).
 
 ## T09: Prompt, citations và refusal threshold
 
@@ -81,6 +82,11 @@ Generated calibration artifacts: `results/calibration/metrics.json`, `results/ca
 | 0.5800 | 200 | 0.8950 | 0.9800 | 0.9356 | 61/84 | 0.7262 |
 
 - Threshold configuration: small/structure, hybrid RRF (`k=60`, `k_each=50`), reranker enabled (`top_n=10` chunks), 100 chunk candidates; OOS contains 54 held-out-law and 30 off-topic questions. Confusion counts: TP=196, FN=4, TN=61, FP=23. The dev recall floor of 0.9000 was met.
-- CLI acceptance: five distinct dev questions produced valid citations mapped to the labelled articles (15/2019/TT-BYT Điều 26; 28/2018/TT-BTC Điều 8; 19/2010/TT-BTNMT Điều 7; 214/2016/TT-BTC Điều 2; 59/2020/QH14 Điều 47). Five off-topic questions were rejected with `KHONG_DU_CAN_CU`; their top scores were 0.0000–0.0003, below τ.
-- The live `/v1/models` endpoint reported `qwen2.5-3b-instruct` for these CLI checks; no model configuration was changed. The historical T08 benchmark/model record above was not rerun.
+- Earlier T09 CLI checks covered five distinct dev questions and five off-topic questions. The five off-topic questions were rejected with `KHONG_DU_CAN_CU`; their top scores were 0.0000–0.0003, below τ.
 - `python tasks.py lint` passed; `python tasks.py test` passed (40 tests).
+
+### T08/T09 model and benchmark verification (2026-12-14)
+
+- The verified local GGUF is `qwen2.5-3b-instruct-q4_k_m.gguf` (2,104,932,768 bytes). With the explicit llama-server alias removed, `/v1/models` derives its ID from the mounted GGUF path.
+- Three sequential LLM-only measurements on this GGUF: prefill throughput 198.65565765527938 tokens/s; generation throughput 0.38583749507834497 tokens/s. Estimated single turn: 406.37545530184633 seconds = 1500/prefill + 150/generation + 10.059996185999989 seconds rerank. The rerank component is linearly scaled from the existing 20-pair hardware measurement; no reranker benchmark was rerun. First LLM repeat had a cold-start prefill.
+- Five repeated CLI acceptance outputs are saved under `results/cli_acceptance/01.txt` through `05.txt`. Four citations matched their labelled article. Case 01 retrieved the labelled 15/2019/TT-BYT Điều 26 at rank 1 (0.9988), but the generated answer cited [2] 63/2014/NĐ-CP Điều 75; flag this citation/answer for review rather than counting it as a label match. Cases 02–05 cited their labelled articles.

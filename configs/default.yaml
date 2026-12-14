@@ -14,7 +14,11 @@ models:
   reranker: /app/models/rerank/bge-reranker-v2-m3
 generation:
   llm_gguf: ${LLM_GGUF:-qwen2.5-3b-instruct-q4_k_m.gguf}
-  chars_per_token: 3.348961821835231
+  chars_per_token: 3.3489618218352306
+app:
+  corpus_label: small
+  snapshot_year: 2021
+  suggestions: []
 retrieval:
   rerank_top_n: 10
 split:

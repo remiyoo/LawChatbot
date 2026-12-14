@@ -127,11 +127,13 @@ def report() -> None:
 
 
 @app.command()
-def benchmark() -> None:
+def benchmark(
+    llm_only: bool = typer.Option(False, "--llm-only", help="Benchmark only the local LLM."),
+) -> None:
     """Measure local model performance."""
     from scripts.benchmark_speed import main as benchmark_main
 
-    benchmark_main()
+    benchmark_main(llm_only=llm_only)
 
 
 if __name__ == "__main__":

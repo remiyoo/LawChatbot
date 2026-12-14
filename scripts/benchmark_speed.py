@@ -8,10 +8,13 @@ import platform
 import statistics
 import time
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from legalrag.config import load_settings
 from legalrag.data.download import verify_local_dataset
+from legalrag.generation.model_info import gguf_file_info, llama_server_model_name
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTICLES = ROOT / "data" / "processed" / "articles.jsonl"
@@ -68,12 +71,12 @@ def _host_facts() -> dict[str, Any]:
     }
 
 
-def _benchmark_llm(prompt: str) -> dict[str, float | int]:
+def _benchmark_llm(prompt: str, model_name: str) -> dict[str, float | int]:
     base_url = os.environ.get("LLM_BASE_URL", "http://llm:8080/v1").rstrip("/")
     endpoint = f"{base_url}/chat/completions"
     payload = json.dumps(
         {
-            "model": os.environ.get("LLM_MODEL", "qwen2.5-3b-instruct"),
+            "model": model_name,
             "messages": [{"role": "user", "content": prompt}],
             "max_tokens": 64,
             "temperature": 0,
@@ -110,16 +113,97 @@ def _benchmark_llm(prompt: str) -> dict[str, float | int]:
     prompt_tokens = usage.get("prompt_tokens", 0)
     if prompt_tokens < 1:
         raise RuntimeError("The local LLM response did not include prompt token usage.")
+    generation_seconds = finished - first_token_at
     return {
         "prefill_seconds": first_token_at - started,
-        "generation_tokens_per_second": completion_tokens / (finished - first_token_at),
+        "generation_seconds": generation_seconds,
+        "generation_tokens_per_second": completion_tokens / generation_seconds,
         "prompt_tokens": prompt_tokens,
         "completion_tokens": completion_tokens,
         "chars_per_token": len(prompt) / prompt_tokens,
     }
 
 
+def _benchmark_prompt() -> str:
+    source_text = _load_article_texts(1)[0].strip()
+    if not source_text:
+        raise RuntimeError("The first benchmark article is empty.")
+    prompt = (source_text + " ") * (5000 // (len(source_text) + 1) + 1)
+    return prompt[:5000]
+
+
+def _model_metadata() -> tuple[str, dict[str, str | int]]:
+    settings = load_settings()
+    gguf = gguf_file_info(
+        Path(settings["paths"]["models"]) / "llm",
+        str(settings["generation"]["llm_gguf"]),
+    )
+    model_name = llama_server_model_name(os.environ.get("LLM_BASE_URL", "http://llm:8080/v1"))
+    return model_name, gguf
+
+
+def run_llm_only(repeats: int = 3) -> dict[str, Any]:
+    """Run exactly three sequential LLM measurements and preserve other metrics."""
+    if repeats != 3:
+        raise ValueError("The requested LLM-only benchmark requires exactly three repeats.")
+    model_name, gguf = _model_metadata()
+    prompt = _benchmark_prompt()
+    runs = [_benchmark_llm(prompt, model_name) for _ in range(repeats)]
+    total_prefill_seconds = sum(float(run["prefill_seconds"]) for run in runs)
+    total_prompt_tokens = sum(int(run["prompt_tokens"]) for run in runs)
+    total_generation_seconds = sum(float(run["generation_seconds"]) for run in runs)
+    total_completion_tokens = sum(int(run["completion_tokens"]) for run in runs)
+
+    result = json.loads(RESULT.read_text(encoding="utf-8"))
+    reranker = result.get("reranker")
+    if not isinstance(reranker, dict) or "mean_latency_seconds" not in reranker:
+        raise ValueError("Existing reranker timing is required for the single-turn estimate.")
+    pair_count = int(reranker["pairs_per_run"])
+    if pair_count <= 0:
+        raise ValueError("Reranker benchmark pair count must be positive.")
+    rerank_seconds = float(reranker["mean_latency_seconds"]) * 10 / pair_count
+    prefill_rate = total_prompt_tokens / total_prefill_seconds
+    generation_rate = total_completion_tokens / total_generation_seconds
+    chars_per_token = statistics.fmean(float(run["chars_per_token"]) for run in runs)
+    result["llm"] = {
+        "model_name": model_name,
+        "gguf_file": gguf,
+        "benchmark_type": "llm_only",
+        "measured_at": datetime.now(UTC).isoformat(),
+        "repeat_count": repeats,
+        "runs": runs,
+        "prefill_seconds": statistics.fmean(float(run["prefill_seconds"]) for run in runs),
+        "prefill_tokens_per_second": prefill_rate,
+        "generation_tokens_per_second": generation_rate,
+        "prompt_tokens": statistics.fmean(float(run["prompt_tokens"]) for run in runs),
+        "completion_tokens": statistics.fmean(float(run["completion_tokens"]) for run in runs),
+        "chars_per_token": chars_per_token,
+        "estimated_turn_seconds": 1500 / prefill_rate + 150 / generation_rate + rerank_seconds,
+        "estimate_components": {
+            "prompt_tokens": 1500,
+            "generation_tokens": 150,
+            "rerank_candidates": 10,
+            "rerank_seconds": rerank_seconds,
+            "rerank_source_pairs": pair_count,
+            "rerank_source_mean_latency_seconds": float(reranker["mean_latency_seconds"]),
+        },
+    }
+    decisions = result.get("decisions")
+    if not isinstance(decisions, dict):
+        raise TypeError("Hardware benchmark decisions must be a mapping.")
+    decisions["development_model"] = str(gguf["name"])
+    decisions["demo_model"] = str(gguf["name"])
+    decisions["chars_per_token"] = chars_per_token
+    RESULT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _update_chars_per_token(chars_per_token)
+    _write_report(result)
+    return result
+
+
 def _write_report(result: dict[str, Any]) -> None:
+    llm = result["llm"]
+    gguf = llm.get("gguf_file", {})
+    estimate_components = llm.get("estimate_components", {})
     lines = [
         "# Hardware and speed report",
         "",
@@ -137,9 +221,22 @@ def _write_report(result: dict[str, Any]) -> None:
         "",
         f"- Embedding chunks per second: {result['embedding']['chunks_per_second']}",
         f"- Reranker mean latency (seconds): {result['reranker']['mean_latency_seconds']}",
-        f"- LLM prefill to first token (seconds): {result['llm']['prefill_seconds']}",
-        f"- LLM generation tokens per second: {result['llm']['generation_tokens_per_second']}",
-        f"- Measured characters per prompt token: {result['llm']['chars_per_token']}",
+        f"- LLM model ID: {llm.get('model_name', 'not recorded')}",
+        f"- LLM GGUF: {gguf.get('name', 'not recorded')} ({gguf.get('size_bytes', 'unknown')} bytes)",
+        f"- LLM prefill to first token (seconds): {llm['prefill_seconds']}",
+        f"- LLM prefill throughput (tokens/second): {llm.get('prefill_tokens_per_second', 'not recorded')}",
+        f"- LLM generation throughput (tokens/second): {llm['generation_tokens_per_second']}",
+        f"- Measured characters per prompt token: {llm['chars_per_token']}",
+        (
+            "- Estimated single-turn time (seconds): "
+            f"{llm.get('estimated_turn_seconds', 'not recorded')} "
+            "(1500 prompt tokens + 150 generated tokens + 10-candidate rerank)"
+        ),
+        (
+            "- Estimate source: three sequential LLM-only runs; rerank time scaled from "
+            f"{estimate_components.get('rerank_source_pairs', 'unknown')} pairs in "
+            "results/hardware_benchmark.json."
+        ),
         "",
         "## Decisions",
         "",
@@ -187,12 +284,15 @@ def run() -> dict[str, Any]:
         reranker.predict(pairs, show_progress_bar=False)
         rerank_durations.append(time.perf_counter() - started)
 
-    source_text = texts[0].strip()
-    if not source_text:
-        raise RuntimeError("The first benchmark article is empty.")
-    prompt = (source_text + " ") * (5000 // (len(source_text) + 1) + 1)
-    prompt = prompt[:5000]
-    llm_result = _benchmark_llm(prompt)
+    settings = load_settings()
+    gguf = gguf_file_info(
+        Path(settings["paths"]["models"]) / "llm",
+        str(settings["generation"]["llm_gguf"]),
+    )
+    model_name = llama_server_model_name(os.environ.get("LLM_BASE_URL", "http://llm:8080/v1"))
+    llm_result = _benchmark_llm(_benchmark_prompt(), model_name)
+    llm_result["model_name"] = model_name
+    llm_result["gguf_file"] = gguf
     result: dict[str, Any] = {
         "host": _host_facts(),
         "embedding": {
@@ -207,8 +307,8 @@ def run() -> dict[str, Any]:
         },
         "llm": llm_result,
         "decisions": {
-            "development_model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-            "demo_model": "qwen2.5-3b-instruct-q4_k_m.gguf",
+            "development_model": str(gguf["name"]),
+            "demo_model": str(gguf["name"]),
             "rerank_top_n": 10,
             "chars_per_token": llm_result["chars_per_token"],
         },
@@ -220,8 +320,8 @@ def run() -> dict[str, Any]:
     return result
 
 
-def main() -> None:
-    result = run()
+def main(llm_only: bool = False) -> None:
+    result = run_llm_only() if llm_only else run()
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
