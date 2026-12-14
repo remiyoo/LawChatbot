@@ -18,7 +18,11 @@ generation:
 app:
   corpus_label: small
   snapshot_year: 2021
-  suggestions: []
+  suggestions:
+    - "Thời gian khóa học và thời gian tổ chức giảng dạy từ xa trình độ cao đẳng được quy định như thế nào?"
+    - "Thời gian tạm trú là 02 tháng thì có được đi bầu cử Đại biểu HĐND cấp huyện nơi tạm trú không?"
+    - "Quy mô hội chợ, triển lãm quốc tế tại Việt Nam cho sản phẩm của doanh nghiệp nước ngoài có nhu cầu nhập khẩu từ Việt Nam được quy định như thế nào ạ?"
+    - "Báo cáo thực hiện dịch vụ công ích thủy lợi theo phương thức đặt hàng là như thế nào?"
 retrieval:
   rerank_top_n: 10
 split:

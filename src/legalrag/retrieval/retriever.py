@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -87,9 +89,24 @@ class Retriever:
     def search(
         self, query: str, *, top_k: int, chunk_candidates: int = 100
     ) -> list[dict[str, Any]]:
+        """Search and return ranked articles using the existing public contract."""
+        results, _ = self.search_with_timings(query, top_k=top_k, chunk_candidates=chunk_candidates)
+        return results
+
+    def search_with_timings(
+        self,
+        query: str,
+        *,
+        top_k: int,
+        chunk_candidates: int = 100,
+        progress_callback: Callable[[str, str, float | None], None] | None = None,
+    ) -> tuple[list[dict[str, Any]], dict[str, float]]:
         """Search chunks and merge their best scores by canonical article key."""
         if top_k <= 0 or chunk_candidates <= 0:
             raise ValueError("Retrieval cutoffs must be positive.")
+        if progress_callback is not None:
+            progress_callback("retrieve", "start", None)
+        retrieval_started = time.perf_counter()
         candidate_count = min(len(self.chunks), max(top_k, chunk_candidates))
         if self.backend == "bm25":
             if self.bm25_index is None:
@@ -110,6 +127,11 @@ class Retriever:
             positions = [position for position, _ in fused]
             scores = [score for _, score in fused]
 
+        retrieve_ms = (time.perf_counter() - retrieval_started) * 1000
+        if progress_callback is not None:
+            progress_callback("retrieve", "done", retrieve_ms)
+            progress_callback("rerank", "start", None)
+        rerank_started = time.perf_counter()
         if self.reranker is not None:
             positions = positions[: self.rerank_top_n]
             scores = self.reranker.score(
@@ -120,6 +142,9 @@ class Retriever:
             minimum = min(scores, default=0.0)
             span = max(scores, default=0.0) - minimum
             scores = [(score - minimum) / span if span > 0 else 1.0 for score in scores]
+        rerank_ms = (time.perf_counter() - rerank_started) * 1000
+        if progress_callback is not None:
+            progress_callback("rerank", "done", rerank_ms)
 
         article_scores: dict[tuple[str, str], float] = {}
         for position, score in zip(positions, scores, strict=True):
@@ -148,7 +173,7 @@ class Retriever:
                     "score": float(score),
                 }
             )
-        return results
+        return results, {"retrieve_ms": retrieve_ms, "rerank_ms": rerank_ms}
 
     def _dense_search(self, query: str, count: int) -> tuple[list[int], list[float]]:
         if self.model is None or self.dense_index is None:

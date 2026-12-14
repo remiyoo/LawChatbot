@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -21,4 +22,14 @@ def test_config_exposes_resolved_gguf_and_application_metadata() -> None:
     }
     assert data["corpus_label"] == "small"
     assert data["snapshot_year"] == 2021
-    assert data["suggestions"] == []
+    assert len(data["suggestions"]) == 4
+    pool_questions = {
+        json.loads(line)["text"]
+        for line in (
+            Path(settings["paths"]["data"]) / "processed" / "questions_pool_in_small.jsonl"
+        )
+        .read_text(encoding="utf-8")
+        .splitlines()
+    }
+    assert set(data["suggestions"]) <= pool_questions
+    assert all("phạt" not in suggestion.casefold() for suggestion in data["suggestions"])
