@@ -1,5 +1,6 @@
 """Command-line entry point for data, retrieval, and evaluation tasks."""
 
+import json
 from pathlib import Path
 
 import typer
@@ -103,9 +104,49 @@ def eval_ret(
 
 
 @app.command("chat-data")
-def chat_data() -> None:
-    """Create conversation evaluation data."""
-    _not_implemented("chat-data")
+def chat_data(
+    count: int = typer.Option(60, min=1, help="Number of candidates to create."),
+    resume: bool = typer.Option(True, "--resume/--no-resume", help="Continue existing output."),
+) -> None:
+    """Create resumable local-LLM conversation candidates."""
+    import os
+
+    from legalrag.config import load_settings
+    from legalrag.data.conversations import generate
+    from legalrag.generation.llm_client import LLMClient
+    from legalrag.generation.model_info import gguf_file_info, llama_server_model_name
+
+    settings = load_settings()
+    gguf = gguf_file_info(
+        Path(settings["paths"]["models"]) / "llm",
+        str(settings["generation"]["llm_gguf"]),
+    )
+    base_url = os.environ.get("LLM_BASE_URL", "http://llm:8080/v1")
+    client = LLMClient(
+        base_url,
+        llama_server_model_name(base_url),
+        cache_dir=Path(settings["cache"]["directory"]) / "llm",
+        cache_enabled=bool(settings["cache"]["enabled"]),
+        read_timeout=120,
+    )
+    try:
+        result = generate(
+            pool_path=Path(settings["paths"]["data"])
+            / "processed"
+            / "questions_pool_in_small.jsonl",
+            test_path=Path(settings["paths"]["data"]) / "processed" / "questions_test300.jsonl",
+            oos_path=Path(settings["paths"]["data"]) / "processed" / "oos_questions.jsonl",
+            output_path=Path(settings["paths"]["data"]) / "processed" / "conversations_raw.jsonl",
+            client=client,
+            count=count,
+            seed=int(settings["seed"]),
+            resume=resume,
+            model=Path(str(gguf["name"])).stem,
+            gguf_file=gguf,
+        )
+    finally:
+        client.close()
+    typer.echo(json.dumps(result, ensure_ascii=False))
 
 
 @app.command("eval-gen")

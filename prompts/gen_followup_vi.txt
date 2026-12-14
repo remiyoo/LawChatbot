@@ -1,0 +1,23 @@
+Viết lại câu hỏi thứ hai thành một câu hỏi nối tiếp tự nhiên bằng tiếng Việt.
+Không trả lời câu hỏi. Không thêm thông tin hoặc số hiệu văn bản.
+Chỉ trả về JSON đúng dạng {{"follow_up":"..."}}.
+
+Ví dụ:
+Trước: Người lao động được nghỉ phép năm bao nhiêu ngày?
+Sau: Thời gian nghỉ phép năm được tính thế nào?
+Nối tiếp: Còn cách tính ngày nghỉ thì sao?
+
+Trước: Điều kiện để hưởng trợ cấp là gì?
+Sau: Hồ sơ cần nộp gồm những giấy tờ nào?
+Nối tiếp: Vậy hồ sơ cần chuẩn bị những gì?
+
+Trước: Thời hạn giải quyết thủ tục là bao lâu?
+Sau: Cơ quan nào tiếp nhận hồ sơ?
+Nối tiếp: Nộp ở cơ quan nào?
+
+Trước: Người thuê nhà có quyền chấm dứt hợp đồng không?
+Sau: Thời hạn báo trước là bao lâu?
+Nối tiếp: Cần báo trước trong bao lâu?
+
+Câu hỏi trước: {previous}
+Câu hỏi cần viết lại: {current}
