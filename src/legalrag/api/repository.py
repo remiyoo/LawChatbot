@@ -41,6 +41,7 @@ class Repository:
             "id": str(uuid.uuid4()),
             "title": "Cuộc trò chuyện mới",
             "mode": mode,
+            "message_count": 0,
             "created_at": now,
             "updated_at": now,
         }
@@ -54,8 +55,9 @@ class Repository:
     def list_conversations(self) -> list[dict[str, Any]]:
         with self.database.connect() as connection:
             rows = connection.execute(
-                "SELECT id,title,mode,created_at,updated_at FROM conversations "
-                "ORDER BY updated_at DESC"
+                "SELECT c.id,c.title,c.mode,c.created_at,c.updated_at,COUNT(m.id) AS message_count "
+                "FROM conversations c LEFT JOIN messages m ON m.conversation_id=c.id "
+                "GROUP BY c.id ORDER BY c.updated_at DESC"
             ).fetchall()
         return [self._conversation(row) for row in rows]
 
@@ -73,6 +75,7 @@ class Repository:
             ).fetchall()
         item = self._conversation(row)
         item["messages"] = [self._message(message) for message in messages]
+        item["message_count"] = len(messages)
         return item
 
     def rename_conversation(self, conversation_id: str, title: str) -> dict[str, Any] | None:

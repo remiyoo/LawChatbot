@@ -353,15 +353,26 @@ async def chat(body: ChatRequest, request: Request) -> EventSourceResponse:
     base_url = os.environ.get("LLM_BASE_URL", "http://llm:8080/v1")
     llm_up = await _llm_available(base_url)
     use_search = body.mode == "search" or not llm_up
+    response_mode = (
+        "retrieval_only"
+        if body.mode == "search"
+        else "search_fallback"
+        if not llm_up
+        else "generated"
+    )
 
     async def events():
         started = time.perf_counter()
         complete = False
         assistant_text = ""
         sources: list[dict[str, Any]] = []
+        notices: list[dict[str, str]] = []
+        timings: dict[str, Any] = {}
+        reason: str | None = None
         rejected = False
         truncated = False
         trace: dict[str, Any] = {}
+        completion_state = "failed"
         semaphore: asyncio.Semaphore = request.app.state.generation_semaphore
         acquired = False
         yield {
@@ -421,15 +432,14 @@ async def chat(body: ChatRequest, request: Request) -> EventSourceResponse:
             sources = [_source_payload(hit, rank) for rank, hit in enumerate(hits, 1)]
             yield {"event": "sources", "data": json.dumps({"items": sources}, ensure_ascii=False)}
             if not llm_up and body.mode != "search":
+                notice = {
+                    "code": "llm_unavailable",
+                    "message": "Mô hình ngôn ngữ chưa sẵn sàng; đang dùng tìm kiếm.",
+                }
+                notices.append(notice)
                 yield {
                     "event": "notice",
-                    "data": json.dumps(
-                        {
-                            "code": "llm_unavailable",
-                            "message": "Mô hình ngôn ngữ chưa sẵn sàng; đang dùng tìm kiếm.",
-                        },
-                        ensure_ascii=False,
-                    ),
+                    "data": json.dumps(notice, ensure_ascii=False),
                 }
             if use_search:
                 assistant_text = (
@@ -504,8 +514,17 @@ async def chat(body: ChatRequest, request: Request) -> EventSourceResponse:
                     "truncated": False,
                     "timings": timings,
                 }
+            final["response_mode"] = response_mode
+            reason = final.get("reason")
             timings["total_ms"] = (time.perf_counter() - started) * 1000
-            trace["timings"] = timings
+            completion_state = "completed"
+            trace = {
+                "timings": timings,
+                "response_mode": response_mode,
+                "reason": reason,
+                "notices": notices,
+                "completion_state": completion_state,
+            }
             repository.add_message(
                 conversation_id,
                 "assistant",
@@ -527,6 +546,7 @@ async def chat(body: ChatRequest, request: Request) -> EventSourceResponse:
             }
         except asyncio.CancelledError:
             truncated = True
+            completion_state = "cancelled"
             raise
         except Exception as exc:
             logger.exception("Chat request failed")
@@ -538,12 +558,20 @@ async def chat(body: ChatRequest, request: Request) -> EventSourceResponse:
             }
         finally:
             if not complete:
+                trace["response_mode"] = response_mode
+                trace["notices"] = notices
+                trace["completion_state"] = completion_state
+                if timings:
+                    trace["timings"] = timings
+                if reason is not None:
+                    trace["reason"] = reason
+                trace["elapsed_ms"] = (time.perf_counter() - started) * 1000
                 repository.add_message(
                     conversation_id,
                     "assistant",
                     assistant_text,
                     sources=sources,
-                    trace={"elapsed_ms": (time.perf_counter() - started) * 1000},
+                    trace=trace,
                     rejected=rejected,
                     truncated=truncated,
                     message_id=assistant_message_id,
