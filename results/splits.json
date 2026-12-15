@@ -70,7 +70,17 @@
     "held_out_law_questions": 54,
     "mixed_heldout_dropped": 4,
     "off_topic": 30,
-    "oos_total": 84
+    "oos_total": 84,
+    "oos_cal": 42,
+    "oos_eval": 42,
+    "oos_cal_by_kind": {
+      "held_out_law": 27,
+      "off_topic": 15
+    },
+    "oos_eval_by_kind": {
+      "held_out_law": 27,
+      "off_topic": 15
+    }
   },
   "tiny_question_ids": [
     "0756ed4bcff506bf99f9fabbd0532727",
@@ -209,7 +219,7 @@
     "test300": "8c2c131a6e1db81731fcbf87621a31dd60a633697c9537f3294d32733432a2d9",
     "dev": "5a31e5b6dcbbf95af48e9c121417e0d85dc1bd02ffd6e1348cf448d006a7ac84",
     "pool": "87bb78ba3191eaa0523367e6eb8aa0218d3d9de33a4e974c572ca35e22bf928e",
-    "oos": "3d9b605ece2c4398d2387606eb09b87e2baf2364567896dc2f848d5b5fda07a6",
+    "oos": "1036d738e709055986a8eea1881012a7f307b0c2830fbe189270da6fe23f0bec",
     "tiny_articles": "3c51d0f9ecf3a744386a2ec7be6948870d64f91db4bc45256005319f43674190",
     "tiny_questions": "5de618b3da2e8ff0587c3626e76b660c4b064c668cb5877642b9d88de4dffe85",
     "small_articles": "556d122032f59b5aa3d56a0dfb4dc821352ab40085c93bf79cb93966398e4cbf"

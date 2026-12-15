@@ -11,6 +11,7 @@ chunking:
   overlap_tokens: 64
   max_tokens: 512
   min_tokens: 128
+rerank_candidate_mode: chunk_top10
 reranker:
   model_path: /app/models/rerank/bge-reranker-v2-m3
   max_length: 384
