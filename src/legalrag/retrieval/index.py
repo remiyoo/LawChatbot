@@ -29,8 +29,16 @@ def config_fingerprint(
     retrieval_settings: dict[str, Any],
     model_path: str | Path,
 ) -> str:
+    if (
+        "rerank_candidate_mode" in retrieval_settings
+        and retrieval_settings["rerank_candidate_mode"] != "chunk_top10"
+    ):
+        raise ValueError("Unsupported rerank candidate mode for index fingerprint.")
+    index_settings = {
+        key: value for key, value in retrieval_settings.items() if key != "rerank_candidate_mode"
+    }
     payload = {
-        "retrieval": retrieval_settings,
+        "retrieval": index_settings,
         "embedding_model": model_fingerprint(Path(model_path)),
     }
     return hashlib.sha256(
