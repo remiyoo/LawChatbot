@@ -125,12 +125,6 @@ def _build_candidate(
                 "gold_standalone": out_of_scope["text"],
                 "gold_articles": [],
             },
-            {
-                "user": "Điều đó nằm ở đâu?",
-                "turn_type": "meta",
-                "gold_standalone": None,
-                "gold_articles": second["gold"],
-            },
         ],
         "provenance": {
             "source_qids": [first["qid"], second["qid"], topic_switch["qid"]],
@@ -174,11 +168,8 @@ def generate(
     pairs = _candidate_pairs(pool, test, seed)
     if not pairs:
         raise ValueError("No eligible same-law question pairs are available.")
-    other_questions = pool + test
-    if not other_questions:
-        raise ValueError("No question is available for a topic switch.")
+    questions_by_split = {"dev": pool, "test": test}
     randomizer = random.Random(seed)
-    randomizer.shuffle(other_questions)
     randomizer.shuffle(oos)
     passed = 0
     rejected = 0
@@ -192,7 +183,7 @@ def generate(
             switch = next(
                 (
                     row
-                    for row in other_questions
+                    for row in questions_by_split[split_name]
                     if str(row["gold"][0]["law_key"]) != law["law_key"]
                 ),
                 None,
