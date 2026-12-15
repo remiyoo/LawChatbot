@@ -1,0 +1,61 @@
+{
+  "candidate": {
+    "path": "data/processed/conversations_raw.jsonl",
+    "root_copy_matches": true,
+    "root_copy_path": "conversations_raw.jsonl",
+    "sha256": "6163cdaf60eab05dc29359748d839b7faafbd6f8fd78235ed9e5c146faf7650d",
+    "validation": {
+      "issue_count": 0,
+      "records": 60,
+      "split_counts": {
+        "dev": 18,
+        "test": 42
+      },
+      "valid": true
+    }
+  },
+  "checks": {
+    "candidate_validation_valid": true,
+    "final_content_matches_candidate_except_review_metadata": true,
+    "final_has_expected_counts": true,
+    "final_ids_match_accepted_progress": true,
+    "protected_files_match_baseline": true,
+    "review_progress_matches_candidate_sha256": true,
+    "root_candidate_matches_staged_copy": true
+  },
+  "final": {
+    "path": "data/processed/conversations.jsonl",
+    "records": 20,
+    "review_metadata_errors": [],
+    "sha256": "9cf3b6735eca6546ff718f5a1cab9a12934c0d15333a70dfa4d7b03dcf43e3f8",
+    "split_counts": {
+      "dev": 6,
+      "test": 14
+    },
+    "total_turns": 80,
+    "turn_counts_per_conversation": {
+      "4": 20
+    },
+    "unique_conversation_ids": 20
+  },
+  "limitations": [
+    "The final dataset is a small, human-reviewed configuration-comparison set, not representative of all legal questions.",
+    "Follow-up dependence was reviewed qualitatively and was not quantitatively measured."
+  ],
+  "protected_integrity": {
+    "after": "results/day4_acceptance/ui_refinement/integrity-after.json",
+    "all_match": true,
+    "before": "results/day4_acceptance/ui_refinement/integrity-before.json",
+    "file_count": 76
+  },
+  "provenance": "Candidate metadata declares ChatGPT GPT-6.2. No LLM was called during integration, review-tool validation, or browser fixture acceptance; metadata does not independently prove generation history.",
+  "review_progress": {
+    "decision_counts": {
+      "accepted": 20
+    },
+    "final_ids_match_accepted_decisions": true,
+    "input_sha256_matches_candidate": true,
+    "path": "results/conversation_review_progress.json"
+  },
+  "status": "PASS"
+}

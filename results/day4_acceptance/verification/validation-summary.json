@@ -1,0 +1,62 @@
+{
+  "python_lint_and_format": {
+    "status": "PASS",
+    "command": "python tasks.py lint",
+    "result": "Ruff checks passed; 78 files already formatted.",
+    "log": "python-lint-cleanup.log"
+  },
+  "python_tests": {
+    "status": "PASS",
+    "command": "python tasks.py test",
+    "result": "80 passed in 15.08s.",
+    "log": "python-tests-cleanup.log"
+  },
+  "frontend": {
+    "status": "PASS",
+    "command": "docker compose build --no-cache --progress plain web",
+    "eslint": "PASS",
+    "vitest": {
+      "test_files": "7 passed",
+      "tests": "27 passed"
+    },
+    "typescript": "PASS (tsc --noEmit)",
+    "production_build": "PASS (Vite build completed in 1.69s)",
+    "log": "frontend-build-cleanup.log"
+  },
+  "application_compose_config": {
+    "status": "PASS",
+    "command": "docker compose config --quiet",
+    "log": "compose-config-cleanup.log"
+  },
+  "sse_fixture_compose": {
+    "status": "BLOCKED",
+    "configuration_parse": "PASS",
+    "bind_source_exists": false,
+    "resolved_bind_source": "results/day4_acceptance/results/day4_acceptance/nginx-sse-test.conf",
+    "fixture_started": false,
+    "note": "The existing fixture configuration was left unchanged and at its original path."
+  },
+  "protected_integrity": {
+    "files": 76,
+    "matched": 76,
+    "changed": 0,
+    "missing": 0,
+    "t14_candidate_matches_freeze": true,
+    "t14_final_matches_freeze": true,
+    "calibration_artifacts_equal": true,
+    "calibration_sha256": "853e0a4b5b8dcf0ddcfd0f0599c48e42b00e0b65ffe28dd8755005ef1eb2ac3a"
+  },
+  "evidence_organization": {
+    "moved_files": 89,
+    "moved_hash_mismatches": 0,
+    "unmoved_fixture_files": 2,
+    "deleted_files": 0,
+    "duplicate_log_pairs_archived": 3
+  },
+  "scope": {
+    "real_retrieval_or_reranking": false,
+    "llm_called": false,
+    "api_or_web_started": false,
+    "day5_started": false
+  }
+}

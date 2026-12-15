@@ -1,0 +1,18 @@
+{
+  "candidate_count": 60,
+  "split_counts": {
+    "dev": 18,
+    "test": 42
+  },
+  "valid": true,
+  "issue_count": 0,
+  "issues": [],
+  "input_path": "data\\processed\\conversations_raw.jsonl",
+  "input_sha256": "6163cdaf60eab05dc29359748d839b7faafbd6f8fd78235ed9e5c146faf7650d",
+  "source_sha256": {
+    "dev_questions": "ec65fc32e553301caa04e381af9a62f4f1d8acb05a028feaf2d12bd20c788b71",
+    "test_questions": "8c2c131a6e1db81731fcbf87621a31dd60a633697c9537f3294d32733432a2d9",
+    "oos_questions": "1036d738e709055986a8eea1881012a7f307b0c2830fbe189270da6fe23f0bec",
+    "small_articles": "556d122032f59b5aa3d56a0dfb4dc821352ab40085c93bf79cb93966398e4cbf"
+  }
+}

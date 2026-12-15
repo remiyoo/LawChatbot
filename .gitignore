@@ -16,3 +16,6 @@ __pycache__/
 .venv/
 web/dist/
 .vscode
+test.py
+/conversations_raw.jsonl
+/results/day4_acceptance/archive/

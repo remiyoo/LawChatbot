@@ -18,3 +18,8 @@ Counts below are generated from the normalized dataset and recorded in `results/
 - Unique questions with labels: 3196
 - Questions without labels: 0
 - Questions containing the penalty keyword: 658
+
+## Small-corpus scope limitation
+
+- The selected small corpus contains 320 laws: 256 target laws (10,947 articles; 91.6%) plus 64 noise laws (1,004 articles; 8.4%), for 11,951 articles total. Noise laws are 25% of the target-law count and 20% of all laws. Because corpus construction focuses on target laws, small may be easier than the full corpus; no full-corpus comparison has been run to establish this. E1–E3 results apply only to small.
+- Pool questions whose every labelled article exists in small are counted in `results/day4_phase0.json`; the filtered source is `data/processed/questions_pool_in_small.jsonl`.

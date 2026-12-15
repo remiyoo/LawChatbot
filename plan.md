@@ -400,7 +400,7 @@ server {
 ```bash
 cp .env.example .env                              # chọn PROFILE, COMPOSE_PROFILES (ví dụ cpu)
 docker compose build
-docker compose run --rm tools download-models     # GGUF + embedding + reranker (cần Internet)
+docker compose run --rm tools download-models     # GGUF + embedding + reranker đã được phê duyệt
 docker compose run --rm tools data                # download → parse → subset → split → chunk
 docker compose run --rm tools index               # BM25 + FAISS
 docker compose up -d                              # COMPOSE_PROFILES trong .env quyết định server LLM
@@ -1078,7 +1078,7 @@ Mỗi task ghi: ưu tiên, tuần (ngày dự kiến), phụ thuộc, file chín
 - **Cách làm:**
   1. Ghép cặp câu hỏi cùng `law_key`. Hội thoại **test** lấy từ test chính thức (113 luật có từ 2 câu hỏi trở lên, trong đó 55 luật có từ 3 câu); hội thoại **dev** lấy từ dev và pool (402 luật có từ 2 câu ở train, 265 luật có từ 3 câu), nên đủ để dựng hơn 60 hội thoại ứng viên. Hai câu cùng luật nhưng thường khác điều, nên `gold_articles` lượt 2 là nhãn của câu thứ hai. Lượt 1 là câu gốc. Lượt 2: LLM viết lại câu thứ hai thành dạng nối tiếp (lược chủ ngữ hoặc dùng đại từ) bằng prompt few-shot, trả JSON `{follow_up}`. `gold_articles` của lượt 2 lấy từ nhãn của câu thứ hai; `gold_standalone` là câu thứ hai nguyên bản.
   2. Các kiểu khác: `topic_switch` (hai luật khác nhau), `ambiguous` (LLM sinh câu quá chung từ câu gốc), `out_of_scope` (từ `oos_questions`), `meta` (mẫu cố định "Điều đó nằm ở đâu?"). Tỉ lệ gợi ý 40/15/15/15/15; 3 đến 5 lượt mỗi hội thoại; mỗi hội thoại có ít nhất một `follow_up` thực sự phụ thuộc ngữ cảnh.
-  3. Dùng Gemini nếu có khóa, nếu không dùng model local; cache và seed cố định. Xuất `conversations_raw.jsonl`.
+  3. Chỉ dùng model local; không gọi Gemini hoặc API inference bên ngoài. Cache và seed cố định. Xuất `conversations_raw.jsonl`.
   4. Viết `annotation_guideline.md`: khi nào giữ, sửa, bỏ; điều kiện để câu được coi là nối tiếp thật; không đưa thông tin cá nhân.
 - **Acceptance:**
   - [ ] Có ít nhất 60 hội thoại ứng viên để chọn ra 30 đến 40 hội thoại.

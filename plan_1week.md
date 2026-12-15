@@ -11,7 +11,7 @@
 1. Làm theo thứ tự task ở §5. Mỗi task có *Acceptance*; chưa đạt thì không sang task phụ thuộc. Cuối mỗi ngày, in tóm tắt kết quả và **dừng ở các mốc đánh dấu "DỪNG"** để chủ đồ án kiểm tra.
 2. Sau mỗi task: `python tasks.py lint`, `python tasks.py test`, ghi số liệu vào `docs/experiment_log.md`, commit dạng `T07: add RRF hybrid retrieval`.
 3. **Không đoán.** Mọi điểm "CẦN XÁC MINH" (tên file GGUF, tag Docker image, tên package, tên tham số CLI) phải kiểm tra thật rồi ghi vào `docs/decisions.md` (ngày, nguồn, kết luận).
-4. **Không dùng dịch vụ ngoài lúc chạy.** Không Gemini, không OpenAI, không khóa API nào. Sau bước `download-models`, toàn bộ hệ thống chạy offline. Không có biến `GEMINI_API_KEY` trong repo, `.env.example`, compose hay mã.
+4. **Runtime và thực nghiệm RAG phải offline.** Cho phép Internet trong quá trình chuẩn bị môi trường, cài dependencies, tải Docker base images, build và tra cứu tài liệu kỹ thuật; chỉ tải tài nguyên phục vụ kiến trúc đã phê duyệt. Ngoại lệ hẹp được chủ đồ án duyệt: ChatGPT GPT-6.2 chỉ dùng ở giai đoạn chuẩn bị dataset ứng viên T14; không dùng API LLM ngoài trong runtime hay thực nghiệm chatbot. Chỉ gửi câu hỏi nguồn đã được duyệt cho việc chuẩn bị T14, không gửi lịch sử hội thoại thật hoặc dữ liệu người dùng. Khi dataset đã có, không gọi model local hoặc API LLM trong lượt tích hợp/duyệt này. Không tải model hoặc dataset mới khi chưa được duyệt. Giữ `HF_HUB_OFFLINE=1` và `TRANSFORMERS_OFFLINE=1` lúc chạy. Không có biến `GEMINI_API_KEY` trong repo, `.env.example`, compose hay mã.
 5. Không commit: `data/` (trừ `data/sample`, `data/tiny`), `models/`, `index/`, `.cache/`, `var/`, `.env`, `results/runs/` lớn.
 6. Không hardcode đường dẫn, ngưỡng, tên model; tất cả đi qua cấu hình và biến môi trường.
 7. **Mọi con số trong báo cáo sinh từ `results/`.** Không tự điền, không làm tròn thành số đẹp. Số quá đẹp hoặc quá tệ thì kiểm tra lại trước khi báo cáo.
@@ -38,13 +38,13 @@ Chatbot hỏi đáp văn bản pháp luật tiếng Việt: truy hồi điều l
 |---|---|
 | **Giữ** | Docker (profile `cpu`, `external`); chuẩn hóa dữ liệu và gộp nhãn; chunking; BM25, dense, hybrid RRF, reranker; ngưỡng từ chối; sinh câu trả lời có trích dẫn; API FastAPI và giao diện chat (streaming, nguồn, màn hình chào, cảnh báo dữ liệu, lịch sử hội thoại cơ bản); E1 đến E3 |
 | **Rút gọn** | Chunking chỉ `fixed` và `structure`; corpus chỉ `tiny` và `small`; dev 200 câu, test 300 câu; đa lượt chỉ gồm analyzer (3 loại lượt), viết lại câu hỏi và cửa sổ trượt 3 lượt (không tóm tắt cuốn chiếu); khoảng 20 hội thoại; M1 đến M4 và "oracle" ở chế độ chỉ truy hồi; đánh giá sinh trên 50 câu bằng chỉ số tự động cộng **duyệt tay 30 mẫu** thay judge LLM |
-| **Bỏ** | Gemini và mọi API ngoài; Kaggle, GPU, profile `nvidia`/`rocm`/`vulkan`; E4; tóm tắt hội thoại (`memory.py`); route `lam_ro` và `meta` (F07, F08); `SettingsDrawer`, `TraceDrawer` (F12); xuất Markdown (F15); phản hồi và sinh lại; judge LLM; bootstrap CI; Lighthouse; test đầu-cuối tự động |
+| **Bỏ** | Gemini và API LLM ngoài trong runtime/thực nghiệm (ngoại lệ chuẩn bị dataset T14 tại §3.4); Kaggle, GPU, profile `nvidia`/`rocm`/`vulkan`; E4; tóm tắt hội thoại (`memory.py`); route `lam_ro` và `meta` (F07, F08); `SettingsDrawer`, `TraceDrawer` (F12); xuất Markdown (F15); phản hồi và sinh lại; judge LLM; bootstrap CI; Lighthouse; test đầu-cuối tự động |
 
-### 1.3 Hệ quả của việc không dùng Gemini
+### 1.3 Giới hạn sử dụng LLM ngoài
 
 | Việc trước đây dùng Gemini | Thay bằng |
 |---|---|
-| Sinh câu hỏi nối tiếp cho bộ hội thoại | Model local (Qwen2.5-3B hoặc 1.5B) với few-shot và bộ lọc; **duyệt tay** để loại câu lỗi (§3.4) |
+| Sinh câu hỏi nối tiếp cho bộ hội thoại | Ngoại lệ T14: ChatGPT GPT-6.2 ở giai đoạn chuẩn bị dataset, sau đó qua bộ lọc và **duyệt tay** (§3.4). Không gọi API trong runtime/thực nghiệm; giữ generator local để tái sử dụng khi được duyệt. |
 | Judge LLM chấm đúng/bám nguồn | **Duyệt tay 30 mẫu** bằng `scripts/review_answers.py`; chỉ số tự động (trích dẫn, từ chối) |
 | Mốc cận trên M5 (viết lại bằng Gemini) | **Oracle:** dùng chính `gold_standalone` làm truy vấn (không tốn lệnh gọi, cho cận trên thật) |
 | Sinh 30 câu `off_topic` | Viết tay hoặc sinh bằng model local rồi chủ đồ án duyệt |
@@ -171,14 +171,15 @@ conversations.jsonl      {conv_id, split, turns:[{user, turn_type, gold_standalo
 
 `law_key` = `law_id` chữ thường, `đ` thành `d`, bỏ dấu; `law_id` giữ dạng hiển thị. Mọi chỉ số truy hồi tính trên khóa `(law_key, article_id)`; điều trong nhóm trùng nội dung với nhãn (`equivalent_keys`) cũng được tính đúng. Chi tiết: `plan.md` §6.1 và T03.
 
-### 3.4 Bộ hội thoại không dùng Gemini
+### 3.4 Dataset hội thoại T14 và ngoại lệ ChatGPT
 
-- Mục tiêu: **20 hội thoại đã duyệt** (6 dev, 14 test), mỗi hội thoại 3 đến 4 lượt, khoảng 70 lượt. Test lấy từ `test300`; dev lấy từ dev và pool.
-- Lượt: `standalone` (lượt 1, câu gốc), `follow_up` (câu thứ hai cùng `law_key`, được viết lại thành dạng nối tiếp), `topic_switch` (câu từ luật khác), `out_of_scope` (câu từ OOS). Tỉ lệ gợi ý: khoảng 50% `follow_up`, 25% `topic_switch`, 15% `out_of_scope`; mỗi hội thoại có ít nhất một `follow_up` thực sự phụ thuộc ngữ cảnh.
-- **Sinh bằng model local.** Qwen2.5-3B, JSON mode, few-shot 4 ví dụ tiếng Việt (câu gốc kèm câu nối tiếp tự nhiên: lược chủ ngữ, dùng "điều đó", "trường hợp này", "còn... thì sao"). Sinh **60 ứng viên** để chọn 20 (hiệu suất của model local thấp hơn model lớn).
-- **Bộ lọc tự động:** JSON hợp lệ; câu nối tiếp dài 4 đến 25 từ; khác cả hai câu gốc; không chứa số hiệu văn bản hay tên luật; không chứa câu hỏi trùng lượt trước.
-- **Duyệt tay** bằng `scripts/review_conversations.py` (phím `a` chấp nhận, `e` sửa, `d` bỏ, `s` bỏ qua, `q` lưu và thoát): kiểm tra câu thực sự phụ thuộc ngữ cảnh, nhãn hợp lý. Khi model local cho câu nối tiếp quá kém, chủ đồ án sửa trực tiếp bằng `e` (dự kiến khoảng 2 đến 3 giờ cho 20 hội thoại).
-- Viết `docs/annotation_guideline.md` (khi nào giữ, sửa, bỏ). Nêu rõ trong báo cáo rằng bộ này bán tự động, nhỏ, chỉ dùng để so sánh cấu hình.
+- Mục tiêu: **20 hội thoại đã được chủ đồ án duyệt** (6 dev, 14 test), mỗi hội thoại đúng bốn lượt: `standalone`, `follow_up`, `topic_switch`, `out_of_scope`. Duyệt tay chưa được xem là hoàn tất cho tới khi người duyệt bấm `a`.
+- Trạng thái hiện tại: bộ final đã được duyệt và đóng băng; số lượng, split, dấu vết review và SHA-256 được sinh trong `results/t14_final_dataset_freeze.json`. Không tự sửa hay tạo lại bộ final nếu chưa được chủ đồ án cho phép.
+- Test dùng câu hỏi nguồn và topic switch chỉ từ `test300`; dev chỉ từ `questions_pool_in_small.jsonl`. Không trộn qid giữa split. OOS dev phải thuộc `oos_cal`; OOS test phải thuộc `oos_eval`. Gold của mỗi lượt pháp luật phải khớp câu nguồn và tồn tại trong corpus `small`.
+- Ngoại lệ chuẩn bị dataset đã được chủ đồ án phê duyệt: 60 ứng viên được cung cấp với provenance khai báo ChatGPT GPT-6.2. Giữ nguyên file gốc ở repo root; đặt bản sao byte-identical tại `data/processed/conversations_raw.jsonl`. Không gọi ChatGPT hoặc LLM local khi tích hợp/duyệt dataset trong lượt hiện tại. Generator `chat-data` dùng local vẫn được giữ cho tái sử dụng sau khi có phê duyệt.
+- **Bộ lọc tự động hiện có:** follow-up dài 4 đến 25 từ, khác hai câu gốc, không chứa tên/loại văn bản pháp luật hoặc số hiệu dạng năm, và không trùng follow-up khác.
+- Chạy `scripts/validate_conversations.py` để xác minh schema, source qids, split isolation, gold, OOS split, filter và provenance trước duyệt. Duyệt bằng `scripts/review_conversations.py`: `a` chấp nhận, `e` sửa riêng follow-up và bắt buộc ghi lý do, `d` loại và bắt buộc ghi lý do, `s` bỏ qua, `q` lưu/thoát. Progress có hash dataset để resume an toàn; candidate gốc không bị sửa. Chỉ xuất final khi đủ đúng 6 dev và 14 test được con người chấp nhận.
+- Ghi rõ trong báo cáo rằng bộ này nhỏ, bán tự động, có nguồn LLM ngoài ở bước chuẩn bị, chỉ dùng so sánh cấu hình; runtime và thực nghiệm chatbot vẫn offline.
 
 ---
 
@@ -235,7 +236,7 @@ Thứ tự bình thường: `meta → [status(analyze) → route] → status(ret
 
 ### 4.4 Giao diện: token bắt buộc
 
-Bố cục giống ứng dụng chat của DeepSeek (thanh bên 260px, cột chat giữa rộng tối đa 768px, ô nhập lớn ở đáy, khối quá trình thu gọn) nhưng **không sao chép logo hay hình ảnh của họ**; biểu trưng là ô vuông màu primary chứa biểu tượng `Scale` (lucide). Token trong `web/src/styles/tokens.css`:
+Bố cục chat gọn, lấy cảm hứng từ ChatGPT nhưng có nhận diện riêng cho trợ lý pháp luật Việt Nam (thanh bên 260px, cột chat giữa rộng tối đa 768px, ô nhập ở đáy, khối quá trình thu gọn); **không sao chép logo hay hình ảnh của sản phẩm khác**. Biểu trưng là ô vuông màu primary chứa biểu tượng `Scale` (lucide). Token trong `web/src/styles/tokens.css`:
 
 ```css
 :root {
@@ -249,12 +250,14 @@ Bố cục giống ứng dụng chat của DeepSeek (thanh bên 260px, cột cha
   --fs-body:14px; --lh-body:20px; --fs-caption:12px; --lh-caption:16px;
   --fs-h1:50px; --lh-h1:56px; --fs-h2:50px; --lh-h2:56px;
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
-  --radius:0;
+  --radius-sm:6px; --radius-md:8px; --radius-lg:12px;
+  --radius-xl:16px; --radius-2xl:24px; --radius-full:9999px;
+  --radius:var(--radius-md);
 }
-*,*::before,*::after { border-radius:0 !important; box-sizing:border-box; }
+*,*::before,*::after { border-radius:var(--radius); box-sizing:border-box; }
 ```
 
-Quy tắc: mọi khoảng cách là bội của 4px; mọi thành phần vuông góc (nút, chip, thẻ, ô nhập, toast, avatar); thân bài DM Sans 14px; tiêu đề Montserrat; **h1 và h2 50px chỉ dùng ở màn hình chào** (dưới 768px dùng `clamp(28px, 8vw, 50px)`), tiêu đề trong markdown của câu trả lời 16px; liên kết luôn gạch chân (`#4176E6` trên nền sáng chỉ đạt khoảng 4:1, dưới mức AA); chữ nhỏ dùng `--color-secondary` hoặc `--color-muted`; phông cài bằng `@fontsource` (không tải từ CDN); chuyển động chỉ đáp ứng thao tác (drawer 160ms), tôn trọng `prefers-reduced-motion`. Văn bản giao diện: chữ thường đầu câu, không in hoa toàn bộ, không thêm mũi tên trang trí sau chữ trên nút; lỗi phải nêu cách khắc phục. Bảng thành phần và chuỗi giao diện: `plan.md` §9.5 và §9.7.
+Quy tắc: mọi khoảng cách là bội của 4px; dùng thang bo góc trong token, mặc định 8px; thân bài DM Sans 14px; tiêu đề Montserrat; **h1 và h2 50px chỉ dùng ở màn hình chào** (dưới 768px dùng `clamp(28px, 8vw, 50px)`), tiêu đề trong markdown của câu trả lời 16px; liên kết luôn gạch chân (`#4176E6` trên nền sáng chỉ đạt khoảng 4:1, dưới mức AA); chữ nhỏ dùng `--color-secondary` hoặc `--color-muted`; phông cài bằng `@fontsource` (không tải từ CDN); chuyển động chỉ đáp ứng thao tác (drawer 160ms), tôn trọng `prefers-reduced-motion`. Văn bản giao diện: chữ thường đầu câu, không in hoa toàn bộ, không thêm mũi tên trang trí sau chữ trên nút; lỗi phải nêu cách khắc phục. Bảng thành phần và chuỗi giao diện: `plan.md` §9.5 và §9.7.
 
 ---
 
@@ -343,7 +346,7 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 
 **T11. Web: khung dự án và hệ thiết kế (P0).** Chi tiết: `plan.md` T11, §9. Token: §4.4 của file này.
 - Acceptance:
-  - [ ] Test Vitest cho parser SSE (mảnh bị cắt giữa chừng, nhiều sự kiện một mảnh, UTF-8 bị cắt); phông tải được khi chặn mạng; `border-radius: 0` ở mọi thành phần.
+  - [ ] Test Vitest cho parser SSE (mảnh bị cắt giữa chừng, nhiều sự kiện một mảnh, UTF-8 bị cắt); phông tải được khi chặn mạng; thành phần dùng thang bo góc token đã duyệt.
 
 **T12. UI chat v1 (P0).** Chi tiết: `plan.md` T12. Làm F01, F02 (phiên bản đơn giản), F04, F06 (hiển thị), F10, F14.
 - Acceptance:
@@ -354,10 +357,12 @@ Cột "Chi tiết" chỉ mục của `plan.md` chứa thuật toán và hợp đ
 - Acceptance:
   - [ ] F09 đạt; trạng thái từ `/api/health` (F13) hoạt động.
 
-**T14. Sinh hội thoại ứng viên (P0, chạy nền buổi tối).** Chi tiết: §3.4 của file này và `plan.md` T14.
-- Dùng model local; 60 ứng viên; bộ lọc tự động; `--resume`.
+**T14. Chuẩn bị và duyệt hội thoại ứng viên (P0).** Chi tiết: §3.4 của file này; quy định này ghi đè phương pháp sinh local trong `plan.md` T14 cho dataset hiện tại.
+- Xác minh 60 ứng viên GPT-6.2 đã được cung cấp, dùng bộ lọc tự động; không gọi LLM. Sửa generator local để chọn topic-switch cùng split.
 - Acceptance:
-  - [ ] `conversations_raw.jsonl` có ít nhất 60 ứng viên qua bộ lọc.
+  - [ ] `data/processed/conversations_raw.jsonl` có 60 ứng viên qua validation; file gốc ở repo root được giữ nguyên.
+  - [ ] Công cụ review resume được, không tự đánh dấu đã duyệt, và chỉ xuất final sau khi người duyệt chấp nhận đủ 6 dev/14 test.
+  - [x] Bộ final hiện tại đã được người duyệt chấp nhận và đóng băng; chi tiết lấy từ `results/t14_final_dataset_freeze.json`.
 
 **DỪNG (cuối ngày 4):** chủ đồ án thử tay 20 câu trên giao diện và chụp 3 ảnh màn hình.
 
@@ -484,14 +489,15 @@ Vai trò từng file: xem `plan.md` §3 (cây thư mục có chú thích) và b�
 ```bat
 copy .env.example .env                                   # COMPOSE_PROFILES=cpu; không có khóa API nào
 docker compose build
-docker compose run --rm tools download-models         # cần Internet (chỉ bước này); ghi vào ./models trên máy chủ, bỏ qua file đã có
+docker compose run --rm tools download-models         # tải model đã được phê duyệt; bỏ qua file đã có
 docker compose run --rm tools data                     # tải, chuẩn hóa, chia tập, chunk
 docker compose run --rm tools index                    # BM25 + FAISS (chạy buổi tối)
 docker compose run --rm tools calibrate                # hiệu chuẩn ngưỡng từ chối
 docker compose up -d                                   # mở http://localhost:3000
 docker compose run --rm tools eval-ret --config configs/experiments/e03_hybrid_rerank.yaml
-docker compose run --rm tools chat-data                # sinh hội thoại ứng viên bằng model local
-python scripts/review_conversations.py                 # duyệt tay, chạy trên máy chủ bằng Anaconda
+docker compose run --rm tools chat-data                # tùy chọn: generator local, chỉ khi được duyệt
+python scripts/validate_conversations.py                # validation; chạy từ repo root
+python scripts/review_conversations.py                  # trong PowerShell đã kích hoạt vsc_py_env
 docker compose run --rm tools eval-conv
 docker compose run --rm tools eval-gen
 python tasks.py report
